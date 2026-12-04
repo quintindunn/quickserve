@@ -159,7 +159,7 @@ class AuditDuplicateInstance(AuditInterface):
 class AuditSimpleControllerStart(AuditInterface):
     def __init__(self, module: "Module", audit_manager: "AuditManager"):
         self.module = module
-        super().__init__("Start Instance", audit_manager=audit_manager)
+        super().__init__("Instance Process", audit_manager=audit_manager)
 
     def log(self, instance: "BaseInstance", user: "UserModel"):
         self.submit(
@@ -169,5 +169,39 @@ class AuditSimpleControllerStart(AuditInterface):
                 user_model=user,
                 instance=instance,
                 message=f"Started instance",
+            )
+        )
+
+
+class AuditSimpleControllerStop(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Instance Process", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", user: "UserModel"):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=user,
+                instance=instance,
+                message=f"Stopped instance",
+            )
+        )
+
+
+class AuditSimpleControllerKill(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Instance Process", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", user: "UserModel"):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=user,
+                instance=instance,
+                message=f"Killed instance",
             )
         )

@@ -13,7 +13,11 @@ from typing import TYPE_CHECKING, Callable
 from QuickServe.Audit.audit import AuditManager
 from QuickServe.Database.users import UserModel
 from QuickServe.contracts import Module
-from .audit import AuditSimpleControllerStart
+from .audit import (
+    AuditSimpleControllerStart,
+    AuditSimpleControllerStop,
+    AuditSimpleControllerKill,
+)
 
 if TYPE_CHECKING:
     from .process import ManagedProcess
@@ -120,9 +124,9 @@ class SimpleControllerProcessManager:
             logger.debug("Not continuing checks, process it dead or non-existent.")
             return True
         elif msg_type == "stop":
-            self._on_stop(instance=instance)
+            self._on_stop(instance=instance, user=user)
         elif msg_type == "kill":
-            self._on_kill(instance=instance)
+            self._on_kill(instance=instance, user=user)
         elif msg_type == "command":
             self._on_command(instance=instance, command=msg.get("raw"))
         else:
@@ -149,6 +153,7 @@ class SimpleControllerProcessManager:
         Called when the websocket sends the process a `start` command, starts the process.
 
         :param instance: The instance which holds the process.
+        :param user: The user performing the action.
         :return: None
         """
 
@@ -163,31 +168,39 @@ class SimpleControllerProcessManager:
 
         logger.info(f"Process already started {instance.uuid}")
 
-    def _on_stop(self, instance: "BaseInstance"):
+    def _on_stop(self, instance: "BaseInstance", user: "UserModel"):
         """
         Called when the websocket sends the process a `stop` command, stops the process.
 
         :param instance: The instance which holds the process.
+        :param user: The user performing the action
         :return: None
         """
 
         process: "ManagedProcess" = self._instance_process_map[instance.uuid]
         logger.info(f"Stopping process for {instance.uuid}")
         if process.is_alive():
+            AuditSimpleControllerStop(self.module, self.audit_manager).log(
+                instance, user=user
+            )
             process.terminate()
         logger.info(f"Process already dead {instance.uuid}")
 
-    def _on_kill(self, instance: "BaseInstance"):
+    def _on_kill(self, instance: "BaseInstance", user: "UserModel"):
         """
         Called when the websocket sends the process a `kill` command, kills the process.
 
         :param instance: The instance which holds the process.
+        :param user: The user performing the action
         :return: None
         """
 
         process: "ManagedProcess" = self._instance_process_map[instance.uuid]
         logger.info(f"Killing process {instance.uuid}")
         if process.is_alive():
+            AuditSimpleControllerKill(self.module, self.audit_manager).log(
+                instance, user=user
+            )
             process.kill()
         logger.info(f"Process already dead {instance.uuid}")
 
