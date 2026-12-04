@@ -39,6 +39,7 @@ from QuickServeModuleLibrary.audit import (
     AuditDeleteInstance,
     AuditRenameInstance,
     AuditDuplicateInstance,
+    AuditSimpleFSSaveFile,
 )
 
 if TYPE_CHECKING:
@@ -328,7 +329,11 @@ def instance_save_file(uuid: str):
     if file is None:
         logger.warning(f"Save file failed: uuid={uuid} filepath={filepath}")
         return {"error": "File not found!"}, 400
-
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSSaveFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, filepath)
     with open(file, "wb") as f:
         f.write(base64.b64decode(content))
 
