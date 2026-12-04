@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Callable
 
 import requests
 
+from QuickServeModuleLibrary.audit import AuditCreateInstance
 from QuickServeModuleLibrary.process import ManagedProcess
 from QuickServeModuleLibrary.simple_backups import SimpleBackup, BackupOptions
 from QuickServeModuleLibrary.simple_controller import SimpleControllerProcessManager
@@ -22,8 +23,6 @@ from QuickServeModuleLibrary.decorators import (
     on_instance_duplicate,
     on_quickserve_load,
 )
-from .audit import CreateInstance
-
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
 from .forms import (
     BanIp,
@@ -107,7 +106,7 @@ class Module:
 
         self.audit_manager = audit_manager
 
-        self.create_instance_audit_log = CreateInstance(self, audit_manager)
+        self.create_instance_audit_log = AuditCreateInstance(self, audit_manager)
 
     @staticmethod
     def get_ports(instance: "BaseInstance") -> list[int]:

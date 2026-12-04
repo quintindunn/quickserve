@@ -6,7 +6,6 @@ Date 12/3/2026
 """
 
 import logging
-import math
 from typing import Any, Generator
 
 from QuickServe.Database.audit import AuditModel

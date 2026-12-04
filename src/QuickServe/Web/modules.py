@@ -9,6 +9,7 @@ import base64
 import logging
 import os.path
 import shutil
+from functools import lru_cache
 
 from flask import (
     Blueprint,
@@ -33,6 +34,8 @@ from QuickServe.Common.file_size_conversion import convert_size
 from pathlib import Path
 
 from typing import TYPE_CHECKING
+
+from QuickServeModuleLibrary.audit import AuditDeleteInstance
 
 if TYPE_CHECKING:
     from QuickServe.Application.instances import InstanceManager
@@ -572,6 +575,9 @@ def instance_delete(uuid: str):
     working_dir = instance.working_directory()
 
     module = catalog.get(instance.module_name)
+
+    assert module
+    AuditDeleteInstance(module.module, current_app.extensions["quickserve.audit_manager"]).log(instance)
 
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_DELETE_INSTANCE"
