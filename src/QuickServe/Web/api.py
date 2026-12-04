@@ -47,7 +47,7 @@ def search() -> ResponseReturnValue:
 @api.route("/websocket-token")
 def get_websocket_token() -> ResponseReturnValue:
     token_manager = current_app.extensions["quickserve.websocket_token_manager"]
-    token = token_manager.generate_token(user=current_user)
+    token = token_manager.generate_token(user=UserModel.get_by_id(current_user.id))
     return jsonify({"token": token})
 
 

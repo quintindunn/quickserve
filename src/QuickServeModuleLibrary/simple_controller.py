@@ -10,7 +10,10 @@ import logging
 
 from typing import TYPE_CHECKING, Callable
 
+from QuickServe.Audit.audit import AuditManager
+from QuickServe.Database.users import UserModel
 from QuickServe.contracts import Module
+from .audit import AuditSimpleControllerStart
 
 if TYPE_CHECKING:
     from .process import ManagedProcess
@@ -26,12 +29,16 @@ class SimpleControllerProcessManager:
     """
 
     _instance_process_map: dict["UUID", "ManagedProcess"]
+    audit_manager: "AuditManager"
+    module: "Module"
 
-    def __init__(self, module: "Module"):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
         """
         Instantiated the SimpleControllerProcessManager
         """
 
+        self.audit_manager = audit_manager
+        self.module = module
         self._instance_process_map = dict()
 
         def module_cleanup(instance: "BaseInstance"):
@@ -84,11 +91,12 @@ class SimpleControllerProcessManager:
 
         self._instance_process_map[instance.uuid] = process
 
-    def on_message(self, msg: str, instance: "BaseInstance") -> bool:
+    def on_message(self, msg: str, instance: "BaseInstance", user: "UserModel") -> bool:
         """
         Handles websocket messages
         :param msg: The websocket message
         :param instance: The instance corresponding to the message
+        :param user: The user sending the message
         :return: True if the message was for a SimpleController, else False.
         """
 
@@ -103,7 +111,7 @@ class SimpleControllerProcessManager:
         process = self._instance_process_map.get(instance.uuid)
 
         if msg_type == "start":
-            self._on_start(instance=instance)
+            self._on_start(instance=instance, user=user)
         elif msg_type == "history":
             self._on_history(instance=instance)
         elif msg_type == "queryAlive":
@@ -136,7 +144,7 @@ class SimpleControllerProcessManager:
         for callback in process.get_stdout_callbacks():
             callback(json.dumps({"type": "process-status", "value": message}).encode())
 
-    def _on_start(self, instance: "BaseInstance") -> None:
+    def _on_start(self, instance: "BaseInstance", user: "UserModel") -> None:
         """
         Called when the websocket sends the process a `start` command, starts the process.
 
@@ -146,11 +154,10 @@ class SimpleControllerProcessManager:
 
         process: "ManagedProcess" = self._instance_process_map[instance.uuid]
         logger.info(f"Starting process {instance.uuid}")
-        if process.proc is None:
-            process.start()
-            return
-
-        if not process.is_alive():
+        if process.proc is None or not process.is_alive():
+            AuditSimpleControllerStart(self.module, self.audit_manager).log(
+                instance, user=user
+            )
             process.start()
             return
 

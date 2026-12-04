@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Callable
 
 import requests
 
+from QuickServe.Database.users import UserModel
 from QuickServeModuleLibrary.audit import AuditCreateInstance
 from QuickServeModuleLibrary.process import ManagedProcess
 from QuickServeModuleLibrary.simple_backups import SimpleBackup, BackupOptions
@@ -88,7 +89,9 @@ class Module:
         ]
         self.runtime_manager = runtime_manager
 
-        self.simple_controller_process_manager = SimpleControllerProcessManager(self)
+        self.simple_controller_process_manager = SimpleControllerProcessManager(
+            self, audit_manager=audit_manager
+        )
 
         self.backup = SimpleBackup(
             self,
@@ -320,8 +323,10 @@ class Module:
     ):
         logger.info(f"Cloning instance {old_instance.uuid} to {new_instance.uuid}")
 
-    def on_message(self, msg: str, instance: "BaseInstance") -> None:
-        self.simple_controller_process_manager.on_message(msg=msg, instance=instance)
+    def on_message(self, msg: str, instance: "BaseInstance", user: "UserModel") -> None:
+        self.simple_controller_process_manager.on_message(
+            msg=msg, instance=instance, user=user
+        )
 
     @on_quickserve_load
     def on_quickserve_load(self, instance: "BaseInstance"):

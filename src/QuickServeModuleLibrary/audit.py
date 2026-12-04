@@ -1,10 +1,7 @@
 import dataclasses
 import logging
-from enum import Enum
-from typing import TYPE_CHECKING, Literal, TypeAlias
+from typing import TYPE_CHECKING, TypeAlias
 from uuid import UUID
-
-from QuickServe.Driver.instance.base_instance import BaseInstance
 
 if TYPE_CHECKING:
     from QuickServe.Database.users import UserModel
@@ -155,5 +152,22 @@ class AuditDuplicateInstance(AuditInterface):
                 user_model=current_user,
                 instance=instance,
                 message=f"Duplicated instance `{instance.instance_name}` to`{new_instance_uuid}`",
+            )
+        )
+
+
+class AuditSimpleControllerStart(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Start Instance", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", user: "UserModel"):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=user,
+                instance=instance,
+                message=f"Started instance",
             )
         )
