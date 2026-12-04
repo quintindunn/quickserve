@@ -22,6 +22,7 @@ from QuickServeModuleLibrary.decorators import (
     on_instance_duplicate,
     on_quickserve_load,
 )
+from .audit import OpenModulePage
 
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
 from .forms import (
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
     from QuickServe.Driver.instance.base_instance import BaseInstance
     from QuickServe.Application.instances import InstanceManager
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
+    from QuickServe.Audit.audit import AuditManager
 
     from pathlib import Path
 
@@ -67,7 +69,14 @@ class Module:
 
     simple_controller_process_manager: "SimpleControllerProcessManager"
 
-    def __init__(self, module: "BaseModule", runtime_manager: "RuntimeManager"):
+    audit_manager: "AuditManager"
+
+    def __init__(
+        self,
+        module: "BaseModule",
+        runtime_manager: "RuntimeManager",
+        audit_manager: "AuditManager",
+    ):
         logger.info(f"Loading module: {self.NAME}")
         self.module = module
         self.downloader = Downloader()
@@ -95,6 +104,10 @@ class Module:
             max_stored_backups=250,
             max_total_backup_size=20 * 1024 * 1024 * 1024,
         )
+
+        self.audit_manager = audit_manager
+
+        self.open_page_audit_interface = OpenModulePage(self, audit_manager)
 
     @staticmethod
     def get_ports(instance: "BaseInstance") -> list[int]:
@@ -138,6 +151,8 @@ class Module:
     @page(page_name="about")
     def about(self, *_, **__) -> str:
         """HTML about for the page"""
+
+        self.open_page_audit_interface.log("about")
 
         asset = self.module.get_resource_path("about.html")
         with open(asset, "r") as f:

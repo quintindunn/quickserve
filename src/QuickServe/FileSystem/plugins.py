@@ -11,6 +11,7 @@ import logging
 
 from typing import TYPE_CHECKING
 
+from QuickServe.Audit.audit import AuditManager
 from QuickServe.FileSystem.modules import BaseModule
 from QuickServe.FileSystem.path_resolver import Workspace
 from QuickServe.Runtimes.runtime_manager import RuntimeManager
@@ -99,6 +100,7 @@ class PluginLoader:
         config: "Config",
         scheduler: "Scheduler",
         qs_version: str,
+        audit_manager: "AuditManager",
     ) -> None:
         """
         Initializes the plugin loader.
@@ -108,6 +110,7 @@ class PluginLoader:
         :param config: The QuickServe config.
         :param scheduler: The QuickServe scheduler object.
         :param qs_version: The QuickServe version.
+        :param audit_manager: The QuickServe audit log manager.
         :return: None
         """
         self.workspace = workspace
@@ -115,6 +118,7 @@ class PluginLoader:
         self.config = config
         self.scheduler = scheduler
         self.qs_version = qs_version
+        self.audit_manager = audit_manager
 
     def load_all(self) -> ModuleCatalog:
         """
@@ -137,6 +141,7 @@ class PluginLoader:
                 config=self.config,
                 scheduler=self.scheduler,
                 qs_version=self.qs_version,
+                audit_manager=self.audit_manager,
             )
             module.load_module()
             name = module.module.NAME
