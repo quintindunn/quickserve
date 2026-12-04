@@ -22,7 +22,7 @@ from QuickServeModuleLibrary.decorators import (
     on_instance_duplicate,
     on_quickserve_load,
 )
-from .audit import OpenModulePage
+from .audit import CreateInstance
 
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
 from .forms import (
@@ -107,7 +107,7 @@ class Module:
 
         self.audit_manager = audit_manager
 
-        self.open_page_audit_interface = OpenModulePage(self, audit_manager)
+        self.create_instance_audit_log = CreateInstance(self, audit_manager)
 
     @staticmethod
     def get_ports(instance: "BaseInstance") -> list[int]:
@@ -152,8 +152,6 @@ class Module:
     def about(self, *_, **__) -> str:
         """HTML about for the page"""
 
-        self.open_page_audit_interface.log("about")
-
         asset = self.module.get_resource_path("about.html")
         with open(asset, "r") as f:
             return f.read()
@@ -194,7 +192,7 @@ class Module:
         instance = instances.new_instance(
             module_name=self.NAME, instance_name=instance_name
         )
-
+        self.create_instance_audit_log.log(instance)
         cwd = instance.working_directory()
 
         with open(cwd / "configuration.json", "w") as f:

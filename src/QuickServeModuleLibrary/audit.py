@@ -1,5 +1,6 @@
 import dataclasses
 import logging
+from enum import Enum
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
 from QuickServe.Driver.instance.base_instance import BaseInstance
@@ -11,37 +12,22 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-
-@dataclasses.dataclass
-class ModuleAuditLog:
-    module: "Module"
-    interface_name: str
-    message: str
-
-
-@dataclasses.dataclass
-class InstanceAuditLog:
-    instance: "BaseInstance"
-    interface_name: str
-    message: str
-
-
-@dataclasses.dataclass
-class UserAuditLog:
-    user: "UserModel"
-    interface_name: str
-    message: str
-
+class LogTypes:
+    MODULE: str = "module"
+    INSTANCE: str = "instance"
+    USER: str = "user"
+    GENERIC: str = "generic"
 
 @dataclasses.dataclass
 class GenericAuditLog:
     interface_name: str
     message: str
+    user: "UserModel | None"
+    instance: "BaseInstance | None"
+    module: "Module | None"
 
 
-LOG_TYPE: TypeAlias = (
-    "ModuleAuditLog | InstanceAuditLog | UserAuditLog | GenericAuditLog"
-)
+LOG_TYPE: TypeAlias = GenericAuditLog
 
 
 class AuditInterface:
@@ -61,7 +47,7 @@ class AuditInterface:
     def build_log(
         self,
         message: str,
-        log_type: Literal["module", "instance", "users", "generic"] = "generic",
+        log_type: str = "generic",
         user_model: "UserModel | None" = None,
         instance: "BaseInstance | None" = None,
         module: "Module | None" = None,
@@ -76,25 +62,13 @@ class AuditInterface:
         if log_type == "users" and user_model is None:
             raise ValueError("Cannot make a users audit log without a valid user!")
 
-        if log_type == "module":
-            assert module
-            return ModuleAuditLog(
-                module=module, message=message, interface_name=self.interface_name
-            )
-        elif log_type == "instance":
-            assert instance
-            return InstanceAuditLog(
-                instance=instance, message=message, interface_name=self.interface_name
-            )
-        elif log_type == "user":
-            assert user_model
-            return UserAuditLog(
-                user=user_model, message=message, interface_name=self.interface_name
-            )
-        elif log_type == "generic":
-            return GenericAuditLog(message=message, interface_name=self.interface_name)
-        else:
-            raise ValueError("Invalid log type!")
+        return GenericAuditLog(
+            message=message,
+            interface_name=self.interface_name,
+            user=user_model,
+            instance=instance,
+            module=module
+        )
 
     def __str__(self) -> str:
         return f"<AuditInterface `{self.interface_name!r}`>"

@@ -1,4 +1,9 @@
-from QuickServeModuleLibrary.audit import AuditInterface
+from flask_login import current_user
+from peewee import Model
+
+from QuickServe.Database.users import UserModel
+from QuickServe.Driver.instance.base_instance import BaseInstance
+from QuickServeModuleLibrary.audit import AuditInterface, LogTypes
 
 from typing import TYPE_CHECKING
 
@@ -7,16 +12,18 @@ if TYPE_CHECKING:
     from QuickServe.contracts import Module
 
 
-class OpenModulePage(AuditInterface):
+class CreateInstance(AuditInterface):
     def __init__(self, module: "Module", audit_manager: "AuditManager"):
         self.module = module
-        super().__init__("OpenPage", audit_manager=audit_manager)
+        super().__init__("Create Instance", audit_manager=audit_manager)
 
-    def log(self, page_name):
+    def log(self, instance: "BaseInstance"):
         self.submit(
             self.build_log(
-                log_type="module",
+                log_type=LogTypes.USER,
                 module=self.module,
-                message=f"Module - Page opened {page_name}",
+                user_model=current_user,
+                instance=instance,
+                message=f"Created new instance `{instance.instance_name}`",
             )
         )
