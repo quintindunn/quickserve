@@ -205,3 +205,20 @@ class AuditSimpleControllerKill(AuditInterface):
                 message=f"Killed instance",
             )
         )
+
+
+class AuditSimpleControllerCommand(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Instance Process", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", user: "UserModel", command: str):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=user,
+                instance=instance,
+                message=f"Sent command `{command}`",
+            )
+        )

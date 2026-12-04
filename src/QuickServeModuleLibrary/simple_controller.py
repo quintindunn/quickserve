@@ -17,6 +17,7 @@ from .audit import (
     AuditSimpleControllerStart,
     AuditSimpleControllerStop,
     AuditSimpleControllerKill,
+    AuditSimpleControllerCommand,
 )
 
 if TYPE_CHECKING:
@@ -128,7 +129,7 @@ class SimpleControllerProcessManager:
         elif msg_type == "kill":
             self._on_kill(instance=instance, user=user)
         elif msg_type == "command":
-            self._on_command(instance=instance, command=msg.get("raw"))
+            self._on_command(instance=instance, command=msg.get("raw"), user=user)
         else:
             logger.warning(f"Unknown message type {msg_type}")
 
@@ -204,12 +205,13 @@ class SimpleControllerProcessManager:
             process.kill()
         logger.info(f"Process already dead {instance.uuid}")
 
-    def _on_command(self, instance: "BaseInstance", command: str):
+    def _on_command(self, instance: "BaseInstance", command: str, user: "UserModel"):
         """
         Called when the websocket sends the process a `command` command, sends the process the command to stdin.
 
         :param instance: The instance which holds the process.
         :param command: The command to send to the stdin of the process.
+        :param user: The user performing the action.
         :return: None
         """
 
@@ -219,6 +221,9 @@ class SimpleControllerProcessManager:
         process: "ManagedProcess" = self._instance_process_map[instance.uuid]
         if not process.is_alive():
             return
+        AuditSimpleControllerCommand(self.module, self.audit_manager).log(
+            instance, user=user, command=command
+        )
         process.write(command.encode())
 
     def _on_history(self, instance: "BaseInstance") -> None:
