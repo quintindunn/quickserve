@@ -11,12 +11,10 @@ from peewee import (
     Model,
     CharField,
     AutoField,
-    BooleanField,
     ForeignKeyField,
     DateTimeField,
 )
 from flask_login import UserMixin
-from sqlalchemy import ForeignKey
 
 from QuickServe.Database.database import database_proxy
 from QuickServe.Database.users import UserModel

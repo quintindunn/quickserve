@@ -35,7 +35,11 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
-from QuickServeModuleLibrary.audit import AuditDeleteInstance, AuditRenameInstance, AuditDuplicateInstance
+from QuickServeModuleLibrary.audit import (
+    AuditDeleteInstance,
+    AuditRenameInstance,
+    AuditDuplicateInstance,
+)
 
 if TYPE_CHECKING:
     from QuickServe.Application.instances import InstanceManager
@@ -577,7 +581,9 @@ def instance_delete(uuid: str):
     module = catalog.get(instance.module_name)
 
     assert module
-    AuditDeleteInstance(module.module, current_app.extensions["quickserve.audit_manager"]).log(instance)
+    AuditDeleteInstance(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance)
 
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_DELETE_INSTANCE"
@@ -627,8 +633,9 @@ def instance_duplicate(uuid: str):
     module = catalog.get(instance.module_name)
 
     assert module
-    AuditDuplicateInstance(module.module, current_app.extensions["quickserve.audit_manager"]).log(instance_manager.from_uuid(uuid), new_instance.uuid)
-
+    AuditDuplicateInstance(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance_manager.from_uuid(uuid), new_instance.uuid)
 
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_DUPLICATE_INSTANCE"
@@ -662,6 +669,8 @@ def instance_rename(uuid: str):
     catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
     module = catalog.get(model.module_name)
     assert module
-    AuditRenameInstance(module.module, current_app.extensions["quickserve.audit_manager"]).log(instance_manager.from_uuid(uuid), old_name, new_name)
+    AuditRenameInstance(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance_manager.from_uuid(uuid), old_name, new_name)
 
     return "", 200

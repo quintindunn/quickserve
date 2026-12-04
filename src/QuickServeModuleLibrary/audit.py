@@ -13,11 +13,13 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+
 class LogTypes:
     MODULE: str = "module"
     INSTANCE: str = "instance"
     USER: str = "user"
     GENERIC: str = "generic"
+
 
 @dataclasses.dataclass
 class GenericAuditLog:
@@ -68,7 +70,7 @@ class AuditInterface:
             interface_name=self.interface_name,
             user=user_model,
             instance=instance,
-            module=module
+            module=module,
         )
 
     def __str__(self) -> str:
