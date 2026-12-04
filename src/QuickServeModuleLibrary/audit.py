@@ -120,3 +120,20 @@ class AuditDeleteInstance(AuditInterface):
                 message=f"Deleted instance `{instance.instance_name}`",
             )
         )
+
+
+class AuditRenameInstance(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Rename Instance", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", old_name: str, new_name: str):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Renamed instance `{old_name}` to`{new_name}`",
+            )
+        )

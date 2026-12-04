@@ -35,7 +35,7 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
-from QuickServeModuleLibrary.audit import AuditDeleteInstance
+from QuickServeModuleLibrary.audit import AuditDeleteInstance, AuditRenameInstance
 
 if TYPE_CHECKING:
     from QuickServe.Application.instances import InstanceManager
@@ -646,8 +646,18 @@ def instance_rename(uuid: str):
     model: InstanceModel = (
         InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
     )
-
-    model.instance_name = request.json.get("instance_name", model.instance_name)
+    old_name = model.instance_name
+    new_name = request.json.get("instance_name", model.instance_name)
+    model.instance_name = new_name
     model.save()
+
+    instance_manager: "InstanceManager" = current_app.extensions[
+        "quickserve.instance_manager"
+    ]
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(model.module_name)
+    assert module
+    AuditRenameInstance(module.module, current_app.extensions["quickserve.audit_manager"]).log(instance_manager.from_uuid(uuid), old_name, new_name)
 
     return "", 200
