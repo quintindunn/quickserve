@@ -34,5 +34,23 @@
     text-align: left;
     color: var(--text-h);
     font-size: .6rem;
+}
 
+.audit-logs > .log-table > .page-controls {
+    display: flex;
+    flex-direction: row;
+    gap: .5rem;
+    margin: 0 auto;
+    width: min-content;
+}
+
+.audit-logs > .log-table > .page-controls > a {
+    margin-top: 10px;
+    display: flex;
+    justify-content: center;
+    align-content: center;
+    width: 5rem;
+    padding: .2rem;
+    background-color: var(--accent-bg);
+    border: 1px solid var(--accent);
 }

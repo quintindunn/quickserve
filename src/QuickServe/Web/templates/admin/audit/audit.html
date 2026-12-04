@@ -34,6 +34,16 @@
                     {% endfor %}
                 </tbody>
             </table>
+            <div class="page-controls">
+                {% if context.page > 1 %}
+                    <a class="btn-fillet unstyled-anchor"
+                       href="?page={{ context.page - 1 }}">Previous</a>
+                {% endif %}
+                {% if context.page_count > context.page %}
+                    <a class="btn-fillet unstyled-anchor"
+                       href="?page={{ context.page + 1 }}">Next</a>
+                {% endif %}
+            </div>
         </div>
     </div>
 {% endblock content %}

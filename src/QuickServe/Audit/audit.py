@@ -6,6 +6,7 @@ Date 12/3/2026
 """
 
 import logging
+import math
 from typing import Any, Generator
 
 from QuickServe.Database.audit import AuditModel
@@ -54,3 +55,15 @@ class AuditManager:
     def all_logs() -> Generator[AuditModel, Any, None]:
         for model in AuditModel.select():
             yield model
+
+    @staticmethod
+    def paginated_logs(
+        page_num: int, count_per_page: int = 50
+    ) -> Generator[AuditModel, Any, None]:
+        for model in AuditModel.select().paginate(page_num, count_per_page):
+            yield model
+
+    @staticmethod
+    def paginated_page_count(count_per_page: int = 50) -> int:
+        total_logs = AuditModel.select().count()
+        return (total_logs + count_per_page - 1) // count_per_page
