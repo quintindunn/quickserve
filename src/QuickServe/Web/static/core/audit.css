@@ -14,6 +14,7 @@
     border-collapse: collapse;
     width: 100%;
     font-size: .6rem;
+    line-height: 1.2;
 }
 
 .audit-logs > .log-table > table > thead, tbody > tr > td, th {
