@@ -35,7 +35,7 @@ from pathlib import Path
 
 from typing import TYPE_CHECKING
 
-from QuickServeModuleLibrary.audit import AuditDeleteInstance, AuditRenameInstance
+from QuickServeModuleLibrary.audit import AuditDeleteInstance, AuditRenameInstance, AuditDuplicateInstance
 
 if TYPE_CHECKING:
     from QuickServe.Application.instances import InstanceManager
@@ -625,6 +625,10 @@ def instance_duplicate(uuid: str):
 
     catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
     module = catalog.get(instance.module_name)
+
+    assert module
+    AuditDuplicateInstance(module.module, current_app.extensions["quickserve.audit_manager"]).log(instance_manager.from_uuid(uuid), new_instance.uuid)
+
 
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_DUPLICATE_INSTANCE"

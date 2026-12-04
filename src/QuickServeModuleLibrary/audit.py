@@ -2,6 +2,7 @@ import dataclasses
 import logging
 from enum import Enum
 from typing import TYPE_CHECKING, Literal, TypeAlias
+from uuid import UUID
 
 from QuickServe.Driver.instance.base_instance import BaseInstance
 
@@ -135,5 +136,22 @@ class AuditRenameInstance(AuditInterface):
                 user_model=current_user,
                 instance=instance,
                 message=f"Renamed instance `{old_name}` to`{new_name}`",
+            )
+        )
+
+
+class AuditDuplicateInstance(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Duplicate Instance", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", new_instance_uuid: UUID):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Duplicated instance `{instance.instance_name}` to`{new_instance_uuid}`",
             )
         )
