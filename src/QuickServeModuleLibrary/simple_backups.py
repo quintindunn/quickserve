@@ -129,7 +129,7 @@ class SimpleBackup:
     def backup_dir(self):
         return self._options.backup_dir
 
-    def backup_instance(self, instance: "BaseInstance", ignore_is_alive=True) -> None:
+    def backup_instance(self, instance: "BaseInstance", ignore_is_alive: bool=True, automatic: bool = False) -> None:
         """
         Performs a backup on an instance.
         :param instance: The instance to backup.
@@ -147,7 +147,10 @@ class SimpleBackup:
             return
 
         logger.info(f"Backing up instance {instance.uuid}.")
-
+        if automatic:
+            AuditSimpleBackupAutomatic(instance.module_name, self.audit_manager).log(
+                instance
+            )
         instance_working_dir = instance.working_directory()
         root_dir = instance_working_dir / self._options.root_dir
         backup_dir = (instance_working_dir / self._options.backup_dir).resolve()
@@ -199,10 +202,7 @@ class SimpleBackup:
     def backup_instance_automatic(
         self, instance: "BaseInstance", ignore_is_alive=True
     ) -> None:
-        self.backup_instance(instance=instance, ignore_is_alive=ignore_is_alive)
-        AuditSimpleBackupAutomatic(instance.module_name, self.audit_manager).log(
-            instance
-        )
+        self.backup_instance(instance=instance, ignore_is_alive=ignore_is_alive, automatic=True)
 
     def single_submit_instance(
         self, instance: "BaseInstance", ignore_is_alive: bool = True
