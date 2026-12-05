@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Callable
 import requests
 
 from QuickServe.Database.users import UserModel
-from QuickServeModuleLibrary.audit import AuditCreateInstance
+from QuickServeModuleLibrary.audit import AuditCreateInstance, AuditSimpleBackupForced
 from QuickServeModuleLibrary.process import ManagedProcess
 from QuickServeModuleLibrary.simple_backups import SimpleBackup, BackupOptions
 from QuickServeModuleLibrary.simple_controller import SimpleControllerProcessManager
@@ -104,7 +104,8 @@ class Module:
             pre_backup_fn=self.pre_backup,
             post_backup_fn=self.post_backup,
             max_stored_backups=250,
-            max_total_backup_size=20 * 1024 * 1024 * 1024,
+            max_total_backup_size=40 * 1024 * 1024 * 1024,
+            audit_manager=audit_manager,
         )
 
         self.audit_manager = audit_manager
@@ -591,5 +592,6 @@ class Module:
         form = BackupForm.response_from_request(kwargs)
         instance = instances.from_uuid(form.instance_uuid.response)
         self.backup.single_submit_instance(instance=instance, ignore_is_alive=True)
+        AuditSimpleBackupForced(self, self.audit_manager).log(instance)
 
         return "Backups", 302, instance

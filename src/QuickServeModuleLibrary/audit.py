@@ -341,3 +341,47 @@ class AuditSimpleFSUploadFile(AuditInterface):
                 message=f"Uploaded `{filepath}`",
             )
         )
+
+
+@dataclasses.dataclass()
+class MockModule:
+    NAME: str
+
+
+class AuditSimpleBackupAutomatic(AuditInterface):
+    def __init__(self, module: "Module | str", audit_manager: "AuditManager"):
+        if isinstance(module, str):
+            module = MockModule(NAME=module)
+        self.module = module
+
+        super().__init__("Automatic Backup", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance"):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.MODULE,
+                module=self.module,
+                user_model=None,
+                instance=instance,
+                message=f"Automatic backup",
+            )
+        )
+
+
+class AuditSimpleBackupForced(AuditInterface):
+    def __init__(self, module: "Module | str", audit_manager: "AuditManager"):
+        if isinstance(module, str):
+            module = MockModule(NAME=module)
+        self.module = module
+        super().__init__("Forced Backup", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance"):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Forced backup",
+            )
+        )

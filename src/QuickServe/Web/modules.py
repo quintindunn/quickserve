@@ -44,7 +44,8 @@ from QuickServeModuleLibrary.audit import (
     AuditSimpleFSRenameFile,
     AuditSimpleFSDownloadFile,
     AuditSimpleFSCreateFile,
-    AuditSimpleFSCreateFolder, AuditSimpleFSUploadFile,
+    AuditSimpleFSCreateFolder,
+    AuditSimpleFSUploadFile,
 )
 
 if TYPE_CHECKING:
