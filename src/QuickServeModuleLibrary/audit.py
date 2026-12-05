@@ -229,7 +229,7 @@ class AuditSimpleFSSaveFile(AuditInterface):
         self.module = module
         super().__init__("Filesystem", audit_manager=audit_manager)
 
-    def log(self, instance: "BaseInstance", filepath: "BaseInstance"):
+    def log(self, instance: "BaseInstance", filepath: str):
         self.submit(
             self.build_log(
                 log_type=LogTypes.USER,
@@ -271,5 +271,56 @@ class AuditSimpleFSRenameFile(AuditInterface):
                 user_model=current_user,
                 instance=instance,
                 message=f"Renamed `{old_filepath}` to `{new_filepath}`",
+            )
+        )
+
+
+class AuditSimpleFSDownloadFile(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Filesystem", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", filepath: str):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Downloaded `{filepath}`",
+            )
+        )
+
+
+class AuditSimpleFSCreateFile(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Filesystem", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", filepath: str):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Created file `{filepath}`",
+            )
+        )
+
+
+class AuditSimpleFSCreateFolder(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Filesystem", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", filepath: str):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Created folder `{filepath}`",
             )
         )

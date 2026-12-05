@@ -41,7 +41,7 @@ from QuickServeModuleLibrary.audit import (
     AuditDuplicateInstance,
     AuditSimpleFSSaveFile,
     AuditSimpleFSDeleteFile,
-    AuditSimpleFSRenameFile,
+    AuditSimpleFSRenameFile, AuditSimpleFSDownloadFile, AuditSimpleFSCreateFile, AuditSimpleFSCreateFolder,
 )
 
 if TYPE_CHECKING:
@@ -365,6 +365,12 @@ def instance_download_file(uuid: str):
         logger.warning(f"Download file failed: uuid={uuid} filepath={filepath}")
         return {"error": "File not found!"}, 400
 
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSDownloadFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, filepath)
+
     logger.info(f"File downloaded: uuid={uuid} filepath={file}")
 
     return send_file(file)
@@ -510,6 +516,12 @@ def instance_create_file(uuid: str):
 
     file_path.touch()
 
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSCreateFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, f"{cwd.lstrip('/')}/{file_name}")
+
     logger.info(f"File created: uuid={uuid} path={file_path}")
 
     return "ok", 200
@@ -544,6 +556,12 @@ def instance_create_folder(uuid: str):
             f"Create folder failed: uuid={uuid} path already exists={folder_path}"
         )
         return {"error": "Folder already exists"}, 400
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSCreateFolder(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, f"{cwd.lstrip('/')}/{folder_name}")
 
     os.makedirs(folder_path, exist_ok=True)
 
