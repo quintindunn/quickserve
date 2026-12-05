@@ -39,7 +39,9 @@ from QuickServeModuleLibrary.audit import (
     AuditDeleteInstance,
     AuditRenameInstance,
     AuditDuplicateInstance,
-    AuditSimpleFSSaveFile, AuditSimpleFSDeleteFile,
+    AuditSimpleFSSaveFile,
+    AuditSimpleFSDeleteFile,
+    AuditSimpleFSRenameFile,
 )
 
 if TYPE_CHECKING:
@@ -431,6 +433,12 @@ def instance_rename_file(uuid: str):
         return {"error": "Invalid destination file"}, 400
 
     instance = _get_instance(uuid)
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSRenameFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, src, dst)
 
     src_file = _get_path(
         instance,
