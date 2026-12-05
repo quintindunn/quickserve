@@ -24,7 +24,7 @@ from QuickServeModuleLibrary.decorators import (
     on_instance_duplicate,
     on_quickserve_load,
 )
-from .audit import AuditConfigureServerMemory
+from .audit import AuditConfigureServerMemory, AuditPlayerManagement
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
 from .forms import (
     BanIp,
@@ -423,6 +423,9 @@ class Module:
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
         )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "ban", form.playerName.response
+        )
 
         return "Player Management", 302, instance
 
@@ -438,6 +441,9 @@ class Module:
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
         )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "ban-ip", form.ip.response
+        )
 
         return "Player Management", 302, instance
 
@@ -449,6 +455,9 @@ class Module:
         command = ["pardon", form.playerName.response]
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
+        )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "pardon", form.playerName.response
         )
 
         return "Player Management", 302, instance
@@ -462,6 +471,9 @@ class Module:
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
         )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "pardon-ip", form.ip.response
+        )
 
         return "Player Management", 302, instance
 
@@ -473,6 +485,9 @@ class Module:
         command = ["whitelist", "add", form.username.response]
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
+        )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "whitelist add", form.username.response
         )
 
         return "Player Management", 302, instance
@@ -486,6 +501,9 @@ class Module:
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
         )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "whitelist remove", form.username.response
+        )
 
         return "Player Management", 302, instance
 
@@ -497,6 +515,9 @@ class Module:
         command = ["op", form.username.response]
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
+        )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "op", form.username.response
         )
 
         return "Player Management", 302, instance
@@ -510,11 +531,14 @@ class Module:
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
         )
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "deop", form.username.response
+        )
 
         return "Player Management", 302, instance
 
     @action(action_name="kick-action")
-    def deop_player_action(self, instances: "InstanceManager", **kwargs):
+    def kick_player_action(self, instances: "InstanceManager", **kwargs):
         form = KickPlayer.response_from_request(kwargs)
         instance = instances.from_uuid(form.instance_uuid.response)
 
@@ -523,6 +547,10 @@ class Module:
             command.append(form.kickReason.response)
         logger.info(
             "Command %s - %s", repr(command), self.execute_command(instance, command)
+        )
+
+        AuditPlayerManagement(self, self.audit_manager).log(
+            instance, "kick", form.username.response
         )
 
         return "Player Management", 302, instance
@@ -566,7 +594,9 @@ class Module:
         configuration["xmx"] = xmx_arg
         configuration["xms"] = xms_arg
 
-        AuditConfigureServerMemory(self, self.audit_manager).log(instance, xmx_arg, xms_arg)
+        AuditConfigureServerMemory(self, self.audit_manager).log(
+            instance, xmx_arg, xms_arg
+        )
 
         with open(instance.working_directory() / "configuration.json", "w") as f:
             json.dump(configuration, f)

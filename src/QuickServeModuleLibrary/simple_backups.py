@@ -129,7 +129,12 @@ class SimpleBackup:
     def backup_dir(self):
         return self._options.backup_dir
 
-    def backup_instance(self, instance: "BaseInstance", ignore_is_alive: bool=True, automatic: bool = False) -> None:
+    def backup_instance(
+        self,
+        instance: "BaseInstance",
+        ignore_is_alive: bool = True,
+        automatic: bool = False,
+    ) -> None:
         """
         Performs a backup on an instance.
         :param instance: The instance to backup.
@@ -202,7 +207,9 @@ class SimpleBackup:
     def backup_instance_automatic(
         self, instance: "BaseInstance", ignore_is_alive=True
     ) -> None:
-        self.backup_instance(instance=instance, ignore_is_alive=ignore_is_alive, automatic=True)
+        self.backup_instance(
+            instance=instance, ignore_is_alive=ignore_is_alive, automatic=True
+        )
 
     def single_submit_instance(
         self, instance: "BaseInstance", ignore_is_alive: bool = True
