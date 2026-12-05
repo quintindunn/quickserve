@@ -9,6 +9,7 @@ import base64
 import logging
 import os.path
 import shutil
+from functools import lru_cache
 
 from flask import (
     Blueprint,
@@ -33,6 +34,19 @@ from QuickServe.Common.file_size_conversion import convert_size
 from pathlib import Path
 
 from typing import TYPE_CHECKING
+
+from QuickServeModuleLibrary.audit import (
+    AuditDeleteInstance,
+    AuditRenameInstance,
+    AuditDuplicateInstance,
+    AuditSimpleFSSaveFile,
+    AuditSimpleFSDeleteFile,
+    AuditSimpleFSRenameFile,
+    AuditSimpleFSDownloadFile,
+    AuditSimpleFSCreateFile,
+    AuditSimpleFSCreateFolder,
+    AuditSimpleFSUploadFile,
+)
 
 if TYPE_CHECKING:
     from QuickServe.Application.instances import InstanceManager
@@ -322,6 +336,12 @@ def instance_save_file(uuid: str):
         logger.warning(f"Save file failed: uuid={uuid} filepath={filepath}")
         return {"error": "File not found!"}, 400
 
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSSaveFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, filepath)
+
     with open(file, "wb") as f:
         f.write(base64.b64decode(content))
 
@@ -349,6 +369,12 @@ def instance_download_file(uuid: str):
         logger.warning(f"Download file failed: uuid={uuid} filepath={filepath}")
         return {"error": "File not found!"}, 400
 
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSDownloadFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, filepath)
+
     logger.info(f"File downloaded: uuid={uuid} filepath={file}")
 
     return send_file(file)
@@ -373,6 +399,12 @@ def instance_delete_path(uuid: str):
     if file is None or file == working_dir:
         logger.warning(f"Delete path failed: uuid={uuid} filepath={filepath}")
         return {"error": "Path doesn't exist!"}, 400
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSDeleteFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, filepath)
 
     assert file is not None
     if file.is_dir():
@@ -411,6 +443,12 @@ def instance_rename_file(uuid: str):
         return {"error": "Invalid destination file"}, 400
 
     instance = _get_instance(uuid)
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSRenameFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, src, dst)
 
     src_file = _get_path(
         instance,
@@ -482,6 +520,12 @@ def instance_create_file(uuid: str):
 
     file_path.touch()
 
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSCreateFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, f"{cwd.lstrip('/')}/{file_name}")
+
     logger.info(f"File created: uuid={uuid} path={file_path}")
 
     return "ok", 200
@@ -517,6 +561,12 @@ def instance_create_folder(uuid: str):
         )
         return {"error": "Folder already exists"}, 400
 
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSCreateFolder(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, f"{cwd.lstrip('/')}/{folder_name}")
+
     os.makedirs(folder_path, exist_ok=True)
 
     logger.info(f"Folder created: uuid={uuid} path={folder_path}")
@@ -543,9 +593,10 @@ def instance_upload_file(uuid: str):
     root = registry.registered_controller_roots[hashed_root]
 
     assert file and file.filename
+    local_path = str(path / secure_filename(file.filename))
     path = _get_path(
         instance,
-        str(path / secure_filename(file.filename)),
+        local_path,
         must_exist=False,
         fs_root=root,
     )
@@ -555,6 +606,12 @@ def instance_upload_file(uuid: str):
 
     if path.exists():
         return {"error": "File already exists"}, 400
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSUploadFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, local_path)
 
     file.save(path)
 
@@ -572,6 +629,11 @@ def instance_delete(uuid: str):
     working_dir = instance.working_directory()
 
     module = catalog.get(instance.module_name)
+
+    assert module
+    AuditDeleteInstance(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance)
 
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_DELETE_INSTANCE"
@@ -620,6 +682,11 @@ def instance_duplicate(uuid: str):
     catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
     module = catalog.get(instance.module_name)
 
+    assert module
+    AuditDuplicateInstance(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance_manager.from_uuid(uuid), new_instance.uuid)
+
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_DUPLICATE_INSTANCE"
     ):
@@ -640,8 +707,20 @@ def instance_rename(uuid: str):
     model: InstanceModel = (
         InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
     )
-
-    model.instance_name = request.json.get("instance_name", model.instance_name)
+    old_name = model.instance_name
+    new_name = request.json.get("instance_name", model.instance_name)
+    model.instance_name = new_name
     model.save()
+
+    instance_manager: "InstanceManager" = current_app.extensions[
+        "quickserve.instance_manager"
+    ]
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(model.module_name)
+    assert module
+    AuditRenameInstance(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance_manager.from_uuid(uuid), old_name, new_name)
 
     return "", 200

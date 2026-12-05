@@ -16,6 +16,11 @@ from typing import TYPE_CHECKING, Iterator, Callable
 from uuid import UUID
 from datetime import datetime
 
+from QuickServe.Audit.audit import AuditManager
+from QuickServeModuleLibrary.audit import (
+    AuditSimpleBackupAutomatic,
+    AuditSimpleBackupForced,
+)
 from QuickServeModuleLibrary.simple_controller import SimpleControllerProcessManager
 
 if TYPE_CHECKING:
@@ -94,6 +99,7 @@ class SimpleBackup:
         module: "Module",
         interval: timedelta,
         options: "BackupOptions",
+        audit_manager: "AuditManager",
         pre_backup_fn: "Callable[[BaseInstance], None] | None" = None,
         post_backup_fn: "Callable[[BaseInstance, Path], None] | None" = None,
         max_stored_backups: int = -1,
@@ -116,12 +122,19 @@ class SimpleBackup:
 
         self.backup_dir_sizes: dict[UUID, int] = dict()
 
+        self.audit_manager = audit_manager
+
         self._options = options
 
     def backup_dir(self):
         return self._options.backup_dir
 
-    def backup_instance(self, instance: "BaseInstance", ignore_is_alive=True) -> None:
+    def backup_instance(
+        self,
+        instance: "BaseInstance",
+        ignore_is_alive: bool = True,
+        automatic: bool = False,
+    ) -> None:
         """
         Performs a backup on an instance.
         :param instance: The instance to backup.
@@ -139,7 +152,10 @@ class SimpleBackup:
             return
 
         logger.info(f"Backing up instance {instance.uuid}.")
-
+        if automatic:
+            AuditSimpleBackupAutomatic(instance.module_name, self.audit_manager).log(
+                instance
+            )
         instance_working_dir = instance.working_directory()
         root_dir = instance_working_dir / self._options.root_dir
         backup_dir = (instance_working_dir / self._options.backup_dir).resolve()
@@ -187,6 +203,13 @@ class SimpleBackup:
 
         if self._post_backup_fn:
             self._post_backup_fn(instance, final_zip_location)
+
+    def backup_instance_automatic(
+        self, instance: "BaseInstance", ignore_is_alive=True
+    ) -> None:
+        self.backup_instance(
+            instance=instance, ignore_is_alive=ignore_is_alive, automatic=True
+        )
 
     def single_submit_instance(
         self, instance: "BaseInstance", ignore_is_alive: bool = True
@@ -242,7 +265,7 @@ class SimpleBackup:
         """
         self._scheduler.submit_recurring_job(
             interval=self._interval,
-            func=self.backup_instance,
+            func=self.backup_instance_automatic,
             kwargs={"instance": instance, "ignore_is_alive": False},
         )
         return None

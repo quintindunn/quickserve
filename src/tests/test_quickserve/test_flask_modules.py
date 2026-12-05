@@ -39,6 +39,8 @@ class TestModuleBlueprint(TestCase):
 
         self.app = Flask(__name__)
         self.app.config["TESTING"] = True
+        self.app.extensions["quickserve.catalog"] = MagicMock()
+        self.app.extensions["quickserve.audit_manager"] = MagicMock()
         self.app.register_blueprint(modules)
         # registry: "Registry" = current_app.extensions["quickserve.template_registry"]
         # root = registry.registered_controller_roots[hashed_root]

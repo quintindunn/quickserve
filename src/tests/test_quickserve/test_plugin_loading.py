@@ -13,6 +13,7 @@ import unittest
 from tempfile import TemporaryDirectory
 
 from pathlib import Path
+from unittest.mock import MagicMock
 
 from QuickServe.FileSystem.path_resolver import Workspace
 from QuickServe.FileSystem.plugins import PluginLoader
@@ -57,6 +58,7 @@ class TestPluginLoader(unittest.TestCase):
             config=None,
             scheduler=None,
             qs_version="0.0.1",
+            audit_manager=MagicMock()
         )
         catalog = plugin_loader.load_all()
         self.assertEqual(len(list(catalog.items())), 1)
@@ -72,6 +74,7 @@ class TestPluginLoader(unittest.TestCase):
             config=None,
             scheduler=None,
             qs_version="0.0.1",
+            audit_manager=MagicMock()
         )
         catalog = plugin_loader.load_all()
         self.assertEqual(len(list(catalog.items())), 0)
@@ -91,4 +94,5 @@ class TestPluginLoader(unittest.TestCase):
                 config=None,
                 scheduler=None,
                 qs_version="0.0.1",
+                audit_manager=MagicMock()
             ).load_all()

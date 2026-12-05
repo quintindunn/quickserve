@@ -74,7 +74,7 @@ async def instance_handler(
         if not hasattr(module, "on_message"):
             break
         try:
-            module.on_message(message, instance)  # noqa
+            module.on_message(message, instance, instance_websocket_object.user)  # noqa
         except Exception as e:
             logger.error(e)
         logger.debug(

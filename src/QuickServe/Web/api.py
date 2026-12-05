@@ -14,6 +14,7 @@ from QuickServe.Application.instances import InstanceManager
 from QuickServe.Common.search import Search
 from QuickServe.Database.users import UserModel
 from QuickServe.FileSystem.plugins import ModuleCatalog
+from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChange
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -47,7 +48,7 @@ def search() -> ResponseReturnValue:
 @api.route("/websocket-token")
 def get_websocket_token() -> ResponseReturnValue:
     token_manager = current_app.extensions["quickserve.websocket_token_manager"]
-    token = token_manager.generate_token(user=current_user)
+    token = token_manager.generate_token(user=UserModel.get_by_id(current_user.id))
     return jsonify({"token": token})
 
 
@@ -59,6 +60,8 @@ def delete_user() -> ResponseReturnValue:
     row: UserModel = UserModel.select().where(UserModel.username == target).first()
     if target is None or row is None:
         return jsonify({"success": False, "error": "bad request"}), 400
+
+    AuditUserDelete(current_app.extensions["quickserve.audit_manager"]).log(row.username)
 
     UserModel.delete_by_id(row.id)
     return jsonify({"success": True}), 200
@@ -94,6 +97,8 @@ def change_password() -> ResponseReturnValue:
             ),
             400,
         )
+
+    AuditUserPasswordChange(current_app.extensions["quickserve.audit_manager"]).log(row)
 
     row.password_hash = generate_password_hash(new_password1)
     row.save()

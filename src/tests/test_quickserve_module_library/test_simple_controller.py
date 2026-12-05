@@ -21,7 +21,7 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
     def setUp(self):
         mock = MagicMock()
         mock.QS_INTERNAL_PROCESS_MANAGER_INSTANCE_DELETE = []
-        self.manager = SimpleControllerProcessManager(mock)
+        self.manager = SimpleControllerProcessManager(mock, MagicMock())
 
         self.instance = MagicMock()
         self.instance.uuid = uuid4()
@@ -81,13 +81,15 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
 
         self.manager._on_start = MagicMock()
 
+        mock_user = MagicMock()
         result = self.manager.on_message(
             self._message("start"),
             self.instance,
+            mock_user
         )
 
         self.assertTrue(result)
-        self.manager._on_start.assert_called_once_with(instance=self.instance)
+        self.manager._on_start.assert_called_once_with(instance=self.instance, user=mock_user)
 
     def test_on_message_stop(self):
         """
@@ -97,13 +99,15 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
         self.process.is_alive.return_value = True
         self.manager._on_stop = MagicMock()
 
+        mock_user = MagicMock()
         result = self.manager.on_message(
             self._message("stop"),
             self.instance,
+            mock_user
         )
 
         self.assertTrue(result)
-        self.manager._on_stop.assert_called_once_with(instance=self.instance)
+        self.manager._on_stop.assert_called_once_with(instance=self.instance, user=mock_user)
 
     def test_on_message_command(self):
         """
@@ -113,15 +117,18 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
         self.process.is_alive.return_value = True
         self.manager._on_command = MagicMock()
 
+        mock_user = MagicMock()
         result = self.manager.on_message(
             self._message("command", raw="quickserve command"),
             self.instance,
+            mock_user
         )
 
         self.assertTrue(result)
         self.manager._on_command.assert_called_once_with(
             instance=self.instance,
             command="quickserve command",
+            user=mock_user
         )
 
     def test_on_message_ignores_dead_process(self):
@@ -135,6 +142,7 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
         result = self.manager.on_message(
             self._message("stop"),
             self.instance,
+            MagicMock()
         )
 
         self.assertTrue(result)
@@ -147,7 +155,7 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
 
         self.process.proc = None
 
-        self.manager._on_start(self.instance)
+        self.manager._on_start(self.instance, MagicMock())
 
         self.process.start.assert_called_once()
 
@@ -158,7 +166,7 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
 
         self.process.is_alive.return_value = True
 
-        self.manager._on_stop(self.instance)
+        self.manager._on_stop(self.instance, MagicMock())
 
         self.process.terminate.assert_called_once()
 
@@ -169,6 +177,6 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
 
         self.process.is_alive.return_value = True
 
-        self.manager._on_command(self.instance, "quickserve command")
+        self.manager._on_command(self.instance, "quickserve command", MagicMock())
 
         self.process.write.assert_called_once_with(b"quickserve command")

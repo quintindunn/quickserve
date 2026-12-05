@@ -1,0 +1,49 @@
+{% extends "core/core.html" %}
+{% block title %}Audit Logs | QuickServe{% endblock title %}
+{% block head %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='core/audit.css') }}">
+{% endblock head %}
+{% block content %}
+    <div class="audit-logs">
+        <div class="hero">
+            <h1>Audit Logs</h1>
+        </div>
+        <div class="log-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Interface Name</th>
+                        <th>Instance</th>
+                        <th>Module</th>
+                        <th>User</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in context.logs %}
+                        <tr>
+                            <td class="td-overflow">{{ log.date }}</td>
+                            <td class="td-overflow">{{ log.interface_name }}</td>
+                            <td class="td-overflow">{% if log.instance_uuid %}{{ log.instance_uuid }}{% endif %}</td>
+                            <td class="td-overflow">{% if log.module_name %}{{ log.module_name }}{% endif %}</td>
+                            <td class="td-overflow">{% if log.user %}{{ log.user.username }}{% endif %}</td>
+                            <td class="td-overflow">{% if log.message %}{{ log.message }}{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="page-controls">
+                {% if context.page > 1 %}
+                    <a class="btn-fillet unstyled-anchor"
+                       href="?page={{ context.page - 1 }}">Previous</a>
+                {% endif %}
+                {% if context.page_count > context.page %}
+                    <a class="btn-fillet unstyled-anchor"
+                       href="?page={{ context.page + 1 }}">Next</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock content %}

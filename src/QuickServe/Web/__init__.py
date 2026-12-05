@@ -12,12 +12,13 @@ from flask_login import current_user
 from flask import url_for
 from flask_login import LoginManager
 
+from QuickServe.Audit.audit import AuditManager
 from QuickServe.Common.search import Search
 from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
 from QuickServe.Web.home import home
 from QuickServe.Web.modules import modules
 from QuickServe.Web.api import api
-from QuickServe.Web.settings import settings
+from QuickServe.Web.admin import admin
 from QuickServe.Web.module_common.registry import Registry
 from QuickServe.Database.users import UserModel
 
@@ -49,6 +50,7 @@ def create_app(
     websocket_server: "WebsocketServer",
     search_engine: "Search",
     token_manager: "WebsocketTokenManager",
+    audit_manager: "AuditManager",
 ) -> Flask:
     """
     Creates a Flask application from already-constructed dependencies.
@@ -59,6 +61,7 @@ def create_app(
     :param websocket_server: The QuickServe websocket server
     :param search_engine: The TFIDF search engine
     :param token_manager: The QuickServe websocket token manager.
+    :param audit_manager: The QuickServe audit manager.
     :return: The configured Flask application.
     """
 
@@ -94,7 +97,7 @@ def create_app(
     app.register_blueprint(home)
     app.register_blueprint(modules)
     app.register_blueprint(api)
-    app.register_blueprint(settings)
+    app.register_blueprint(admin)
 
     app.extensions["quickserve.catalog"] = catalog
     app.extensions["quickserve.instance_manager"] = instance_manager
@@ -105,6 +108,7 @@ def create_app(
     app.extensions["quickserve.search"] = search_engine
     app.extensions["quickserve.login_manager"] = login_manager
     app.extensions["quickserve.websocket_token_manager"] = token_manager
+    app.extensions["quickserve.audit_manager"] = audit_manager
 
     @app.context_processor
     def global_context():

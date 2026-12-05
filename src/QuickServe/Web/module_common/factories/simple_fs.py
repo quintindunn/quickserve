@@ -106,11 +106,13 @@ def _redirect(url: str) -> Markup:
     :return: Markup object containing the script tag.
     """
 
-    return Markup(f"""
+    return Markup(
+        f"""
         <script>
             window.location = `{url}`;
         </script>
-    """)
+    """
+    )
 
 
 def sort_name(file_path: Path):
