@@ -1,6 +1,8 @@
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
+    from QuickServe.Audit.audit import AuditManager
     from QuickServe.FileSystem.modules import BaseModule
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
 
@@ -36,7 +38,7 @@ class Module:
     module: "BaseModule"
     runtime_manager: "RuntimeManager"
 
-    def __init__(self, module: "BaseModule", runtime_manager: "RuntimeManager"):
+    def __init__(self, module: "BaseModule", runtime_manager: "RuntimeManager", audit_manager: "AuditManager"):
         self.module = module
         self.runtime_manager = runtime_manager
 
