@@ -41,7 +41,10 @@ from QuickServeModuleLibrary.audit import (
     AuditDuplicateInstance,
     AuditSimpleFSSaveFile,
     AuditSimpleFSDeleteFile,
-    AuditSimpleFSRenameFile, AuditSimpleFSDownloadFile, AuditSimpleFSCreateFile, AuditSimpleFSCreateFolder,
+    AuditSimpleFSRenameFile,
+    AuditSimpleFSDownloadFile,
+    AuditSimpleFSCreateFile,
+    AuditSimpleFSCreateFolder, AuditSimpleFSUploadFile,
 )
 
 if TYPE_CHECKING:
@@ -589,9 +592,10 @@ def instance_upload_file(uuid: str):
     root = registry.registered_controller_roots[hashed_root]
 
     assert file and file.filename
+    local_path = str(path / secure_filename(file.filename))
     path = _get_path(
         instance,
-        str(path / secure_filename(file.filename)),
+        local_path,
         must_exist=False,
         fs_root=root,
     )
@@ -601,6 +605,12 @@ def instance_upload_file(uuid: str):
 
     if path.exists():
         return {"error": "File already exists"}, 400
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSUploadFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, local_path)
 
     file.save(path)
 
