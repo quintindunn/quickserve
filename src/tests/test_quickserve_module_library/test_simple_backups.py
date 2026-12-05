@@ -12,6 +12,7 @@ import zipfile
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 from QuickServeModuleLibrary.simple_backups import (
     BackupOptions,
@@ -113,7 +114,9 @@ class TestSimpleBackup(unittest.TestCase):
                 root_dir="server",
                 backup_dir="backups",
                 ignored_paths=["eula.txt", "logs/*", "world/session.lock"],
+
             ),
+            audit_manager=MagicMock(),
             **kwargs,
         )
 
@@ -164,6 +167,7 @@ class TestSimpleBackup(unittest.TestCase):
 
         backup.backup_instance(self.instance)
 
+        print(callback_events)
         self.assertEqual(callback_events[0], ("pre", self.instance))
         self.assertEqual(callback_events[1][0:2], ("post", self.instance))
         self.assertTrue(callback_events[1][2])

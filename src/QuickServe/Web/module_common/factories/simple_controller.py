@@ -32,7 +32,9 @@ def simple_controller_builder(
             user_id = current_user.get_id()
             user = UserModel.select().where(UserModel.id == user_id).first()
 
-            token = token_manager.generate_token(user=user)
+            token = token_manager.generate_token(
+                user=UserModel.get_by_id(current_user.id)
+            )
 
         context = {
             "module_name": module_name,

@@ -11,7 +11,7 @@ import sys
 import unittest
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 from QuickServe.FileSystem.exceptions import (
     InvalidModuleError,
@@ -62,6 +62,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
 
         module.load_module()
@@ -80,6 +81,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
 
         with self.assertRaises(InvalidModuleError):
@@ -99,6 +101,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
 
         with self.assertRaises(InvalidModuleError):
@@ -118,6 +121,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
 
         with self.assertRaises(InvalidModuleError):
@@ -133,6 +137,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
         module.load_module()
 
@@ -147,6 +152,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
         with self.assertRaises(InvalidModuleError):
             module.load_module()
@@ -161,6 +167,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock()
         )
 
         with patch(
@@ -183,6 +190,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
 
         create_path = module.get_resource_path("create.html")
@@ -206,6 +214,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
+            audit_manager=MagicMock(),
         )
 
         with self.assertRaises(AssetDoesntExist):

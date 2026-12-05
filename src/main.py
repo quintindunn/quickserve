@@ -11,10 +11,11 @@ from threading import Thread
 
 import asyncio
 
+from QuickServe.Audit.audit import AuditManager
 from QuickServe.Common.search import Search
 from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
 
-QS_VERSION = "0.1.1"
+QS_VERSION = "0.2.0"
 
 
 def start_websocket(ws_server):
@@ -96,12 +97,15 @@ if __name__ == "__main__":
     db_connect(database=database)
     database.create_tables(models=MODELS)
 
+    audit_manager = AuditManager()
+
     catalog = PluginLoader(
         workspace=workspace,
         runtime_manager=runtime_manager,
         config=config,
         scheduler=scheduler,
         qs_version=QS_VERSION,
+        audit_manager=audit_manager,
     ).load_all()
 
     instance_manager = InstanceManager(
@@ -139,6 +143,7 @@ if __name__ == "__main__":
         websocket_server=websocket_server,
         search_engine=search_engine,
         token_manager=websocket_token_manager,
+        audit_manager=audit_manager,
     )
     app.run(
         host=config.web.website_host,

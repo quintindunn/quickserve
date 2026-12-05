@@ -16,6 +16,14 @@
     margin: 0;
 }
 
+.user-management > .audit-logs-link > h2 {
+    padding-top: 1rem;
+    margin-top: 1rem;
+    border-top: 1px solid var(--min-text);
+    color: var(--text-h);
+    text-decoration: underline;
+}
+
 div.user-table {
     background-color: var(--accent-bg);
     border: 1px solid var(--border);

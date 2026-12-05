@@ -55,8 +55,11 @@ class TestWebsocketHandler(unittest.IsolatedAsyncioTestCase):
         )
 
         self.assertEqual(
+            [
+                unittest.mock.call(message, self.instance, unittest.mock.ANY)
+                for message in messages[1:]
+            ],
             self.module.on_message.call_args_list,
-            [unittest.mock.call(message, self.instance) for message in messages[1:]],
         )
 
     async def test_instance_handler_without_on_message(self):

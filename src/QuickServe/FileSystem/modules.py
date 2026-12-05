@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from types import ModuleType
 
+from QuickServe.Audit.audit import AuditManager
 from QuickServe.Scheduler.scheduler import Scheduler
 from QuickServe.contracts import Module
 from QuickServe.FileSystem.exceptions import (
@@ -46,6 +47,7 @@ class BaseModule:
         config: "Config",
         scheduler: "Scheduler",
         qs_version: str,
+        audit_manager: "AuditManager",
         **kwargs,
     ):
         self.path = Path(module_path)
@@ -54,6 +56,7 @@ class BaseModule:
         self.config = config
         self.scheduler = scheduler
         self.qs_version_real = qs_version
+        self.audit_manager = audit_manager
 
         self._remove_attr_on_load = None
         if "remove_attr_on_load" in kwargs:
@@ -89,6 +92,7 @@ class BaseModule:
             "VERSION": "Missing module version",
             "QUICKSERVE_VERSION": "Missing QuickServe version",
             "SUPPORTED_OPERATING_SYSTEMS": "Missing supported operating systems list",
+            "get_ports": "Missing get port method.",
         }
         self.raise_if_attr_not_exist(
             "Module",
@@ -97,7 +101,9 @@ class BaseModule:
         )
 
         self.module = self._module.Module(
-            module=self, runtime_manager=self.runtime_manager
+            module=self,
+            runtime_manager=self.runtime_manager,
+            audit_manager=self.audit_manager,
         )
 
         if isinstance(self._remove_attr_on_load, str):
