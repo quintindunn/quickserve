@@ -45,9 +45,16 @@ class AuditManager:
 
     @staticmethod
     def paginated_logs(
-        page_num: int, count_per_page: int = 50
+            page_num: int, count_per_page: int = 50, reverse: bool = True
     ) -> Generator[AuditModel, Any, None]:
-        for model in AuditModel.select().paginate(page_num, count_per_page):
+        query = AuditModel.select()
+
+        if reverse:
+            query = query.order_by(AuditModel.id.desc())
+        else:
+            query = query.order_by(AuditModel.id.asc())
+
+        for model in query.paginate(page_num, count_per_page):
             yield model
 
     @staticmethod

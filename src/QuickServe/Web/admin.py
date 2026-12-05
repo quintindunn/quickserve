@@ -38,7 +38,7 @@ def audit():
     return render_template(
         "admin/audit/audit.html",
         context={
-            "logs": audit_manager.paginated_logs(page_num=page),
+            "logs": audit_manager.paginated_logs(page_num=page, reverse=True),
             "page": page,
             "page_count": audit_manager.paginated_page_count(),
         },
