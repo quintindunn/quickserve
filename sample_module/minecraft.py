@@ -24,6 +24,7 @@ from QuickServeModuleLibrary.decorators import (
     on_instance_duplicate,
     on_quickserve_load,
 )
+from .audit import AuditConfigureServerMemory
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
 from .forms import (
     BanIp,
@@ -564,6 +565,8 @@ class Module:
 
         configuration["xmx"] = xmx_arg
         configuration["xms"] = xms_arg
+
+        AuditConfigureServerMemory(self, self.audit_manager).log(instance, xmx_arg, xms_arg)
 
         with open(instance.working_directory() / "configuration.json", "w") as f:
             json.dump(configuration, f)
