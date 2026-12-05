@@ -14,6 +14,7 @@ from QuickServe.Application.instances import InstanceManager
 from QuickServe.Common.search import Search
 from QuickServe.Database.users import UserModel
 from QuickServe.FileSystem.plugins import ModuleCatalog
+from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChange
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -60,6 +61,8 @@ def delete_user() -> ResponseReturnValue:
     if target is None or row is None:
         return jsonify({"success": False, "error": "bad request"}), 400
 
+    AuditUserDelete(current_app.extensions["quickserve.audit_manager"]).log(row.username)
+
     UserModel.delete_by_id(row.id)
     return jsonify({"success": True}), 200
 
@@ -94,6 +97,8 @@ def change_password() -> ResponseReturnValue:
             ),
             400,
         )
+
+    AuditUserPasswordChange(current_app.extensions["quickserve.audit_manager"]).log(row)
 
     row.password_hash = generate_password_hash(new_password1)
     row.save()

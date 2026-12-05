@@ -385,3 +385,35 @@ class AuditSimpleBackupForced(AuditInterface):
                 message=f"Forced backup",
             )
         )
+
+
+class AuditUserPasswordChange(AuditInterface):
+    def __init__(self, audit_manager: "AuditManager"):
+        super().__init__("QuickServer Users", audit_manager=audit_manager)
+
+    def log(self, target: "UserModel"):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=None,
+                user_model=current_user,
+                instance=None,
+                message=f"Changed user `{target.username}`'s password",
+            )
+        )
+
+
+class AuditUserDelete(AuditInterface):
+    def __init__(self, audit_manager: "AuditManager"):
+        super().__init__("QuickServer Users", audit_manager=audit_manager)
+
+    def log(self, username: str):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=None,
+                user_model=current_user,
+                instance=None,
+                message=f"Deleted user `{username}`",
+            )
+        )
