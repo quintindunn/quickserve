@@ -39,7 +39,7 @@ from QuickServeModuleLibrary.audit import (
     AuditDeleteInstance,
     AuditRenameInstance,
     AuditDuplicateInstance,
-    AuditSimpleFSSaveFile,
+    AuditSimpleFSSaveFile, AuditSimpleFSDeleteFile,
 )
 
 if TYPE_CHECKING:
@@ -329,11 +329,13 @@ def instance_save_file(uuid: str):
     if file is None:
         logger.warning(f"Save file failed: uuid={uuid} filepath={filepath}")
         return {"error": "File not found!"}, 400
+
     catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
     module = catalog.get(instance.module_name)
     AuditSimpleFSSaveFile(
         module.module, current_app.extensions["quickserve.audit_manager"]
     ).log(instance, filepath)
+
     with open(file, "wb") as f:
         f.write(base64.b64decode(content))
 
@@ -385,6 +387,12 @@ def instance_delete_path(uuid: str):
     if file is None or file == working_dir:
         logger.warning(f"Delete path failed: uuid={uuid} filepath={filepath}")
         return {"error": "Path doesn't exist!"}, 400
+
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+    module = catalog.get(instance.module_name)
+    AuditSimpleFSDeleteFile(
+        module.module, current_app.extensions["quickserve.audit_manager"]
+    ).log(instance, filepath)
 
     assert file is not None
     if file.is_dir():

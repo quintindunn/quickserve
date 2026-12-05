@@ -227,7 +227,7 @@ class AuditSimpleControllerCommand(AuditInterface):
 class AuditSimpleFSSaveFile(AuditInterface):
     def __init__(self, module: "Module", audit_manager: "AuditManager"):
         self.module = module
-        super().__init__("Simple Filesystem", audit_manager=audit_manager)
+        super().__init__("Filesystem", audit_manager=audit_manager)
 
     def log(self, instance: "BaseInstance", filepath: "BaseInstance"):
         self.submit(
@@ -237,5 +237,21 @@ class AuditSimpleFSSaveFile(AuditInterface):
                 user_model=current_user,
                 instance=instance,
                 message=f"Edited `{filepath}`",
+            )
+        )
+
+class AuditSimpleFSDeleteFile(AuditInterface):
+    def __init__(self, module: "Module", audit_manager: "AuditManager"):
+        self.module = module
+        super().__init__("Filesystem", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", filepath: "BaseInstance"):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=self.module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Deleted `{filepath}`",
             )
         )
