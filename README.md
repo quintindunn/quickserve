@@ -24,7 +24,7 @@ As stated elsewhere, currently there is very little documentation on this projec
 
 ## Official Modules:
 These are modules that are, or will be, officially supported by QuickServe. As a solo developer, I cannot cover every game in the world even if I wanted to. Community support is welcomed with open arms. Currently, there is no documentation for creating modules, so feel free to give it a shot, but it will be a bit confusing at first. If you have any questions, shoot me an email at [dunnquintin07@gmail.com](mailto:dunnquintin07@gmail.com).
-There will be documentation for release 1.0. The planned release date for Release 1.0 is 12/01/2026
+There will be documentation for release 1.0. The planned release date for Release 1.0 is 01/01/2027
 
 |         **Name**         | **Version** | **Status**  |
 |:------------------------:|:-----------:|:-----------:|
