@@ -9,7 +9,6 @@ import base64
 import logging
 import os.path
 import shutil
-from functools import lru_cache
 
 from flask import (
     Blueprint,
@@ -25,7 +24,7 @@ from werkzeug.utils import secure_filename
 
 from QuickServe.Common.search import Search
 from QuickServe.Database.instances import InstanceModel
-from QuickServe.Driver.networking.websocket import WebsocketServer
+from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
 from QuickServe.Driver.instance.base_instance import BaseInstance
 from QuickServe.FileSystem.plugins import ModuleCatalog
 from QuickServe.contracts import Module

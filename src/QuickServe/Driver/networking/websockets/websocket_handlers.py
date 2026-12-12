@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING
 
 from websockets.asyncio.server import ServerConnection
 
-from QuickServe.Driver.networking.common import InstanceWebsocketConnection
+from QuickServe.Driver.networking.websockets.common import InstanceWebsocketConnection
 from QuickServe.contracts import Module
 
 if TYPE_CHECKING:
-    from QuickServe.Driver.networking.websocket import WebsocketServer
+    from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
 
 
 logger = logging.getLogger(__name__)

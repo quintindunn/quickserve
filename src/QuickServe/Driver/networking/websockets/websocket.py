@@ -13,16 +13,20 @@ from typing import TYPE_CHECKING
 from websockets.asyncio.router import route
 from werkzeug.routing import Map, Rule
 
-from QuickServe.Driver.networking.websocket_handlers import instance_handler
+from QuickServe.Driver.networking.websockets.websocket_handlers import instance_handler
 
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from QuickServe.Driver.networking.common import InstanceWebsocketConnection
+    from QuickServe.Driver.networking.websockets.common import (
+        InstanceWebsocketConnection,
+    )
     from QuickServe.Application.instances import InstanceManager
     from QuickServe.contracts import WebSettings
-    from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
     from QuickServe.Driver.shutdown import Shutdown
+    from QuickServe.Driver.networking.websockets.token_manager import (
+        WebsocketTokenManager,
+    )
 
 
 logger = logging.getLogger(__name__)
@@ -121,4 +125,4 @@ class WebsocketServer:
 
         :return: None
         """
-        # self._stop.set()
+        self._stop.set()

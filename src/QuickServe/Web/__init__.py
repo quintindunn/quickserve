@@ -14,7 +14,7 @@ from flask_login import LoginManager
 
 from QuickServe.Audit.audit import AuditManager
 from QuickServe.Common.search import Search
-from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+from QuickServe.Driver.networking.websockets.token_manager import WebsocketTokenManager
 from QuickServe.Web.home import home
 from QuickServe.Web.modules import modules
 from QuickServe.Web.api import api
@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from QuickServe.FileSystem.plugins import ModuleCatalog
     from QuickServe.Application.instances import InstanceManager
-    from QuickServe.Driver.networking.websocket import WebsocketServer
+    from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
     from QuickServe.FileSystem.config import Config
 
 

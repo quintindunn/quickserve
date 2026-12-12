@@ -44,8 +44,10 @@ if __name__ == "__main__":
     from QuickServe.FileSystem.path_resolver import Workspace
     from QuickServe.FileSystem.plugins import PluginLoader
 
-    from QuickServe.Driver.networking.websocket import WebsocketServer
-    from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+    from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
+    from QuickServe.Driver.networking.websockets.token_manager import (
+        WebsocketTokenManager,
+    )
 
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
 
