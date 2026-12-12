@@ -45,7 +45,7 @@ class AuditManager:
 
     @staticmethod
     def paginated_logs(
-            page_num: int, count_per_page: int = 50, reverse: bool = True
+        page_num: int, count_per_page: int = 50, reverse: bool = True
     ) -> Generator[AuditModel, Any, None]:
         query = AuditModel.select()
 

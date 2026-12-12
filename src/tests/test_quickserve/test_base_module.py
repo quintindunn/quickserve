@@ -167,7 +167,7 @@ class TestBaseModule(unittest.TestCase):
             config=None,  # noqa
             scheduler=None,  # noqa
             qs_version="0.0.1",
-            audit_manager=MagicMock()
+            audit_manager=MagicMock(),
         )
 
         with patch(

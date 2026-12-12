@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from QuickServe.Application.instances import InstanceManager
     from QuickServe.contracts import WebSettings
     from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+    from QuickServe.Driver.shutdown import Shutdown
 
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,7 @@ class WebsocketServer:
         config: "WebSettings",
         instance_manager: "InstanceManager",
         token_manager: "WebsocketTokenManager",
+        shutdown_handler: "Shutdown | None" = None,
     ):
         self.host = config.websocket_host
         self.port = config.websocket_port
@@ -72,6 +74,9 @@ class WebsocketServer:
         self._connection_instances: set["InstanceWebsocketConnection"] = set()
         self._loop = None
         self._stop = asyncio.Event()
+
+        if shutdown_handler:
+            shutdown_handler.register_callback(func=self.stop)
 
     def get_instance_manager(self):
         return self._instance_manager
@@ -108,10 +113,12 @@ class WebsocketServer:
             logger.info(f"Started websocket server on {self.host}:{self.port}")
             await self._stop.wait()
 
+        logger.info("Server stopped")
+
     def stop(self) -> None:
         """
         Stops the websocket server
 
         :return: None
         """
-        self._stop.set()
+        # self._stop.set()
