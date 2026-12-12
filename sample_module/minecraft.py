@@ -8,6 +8,7 @@ Date: 09/09/2026
 import datetime
 import json
 import logging
+import time
 
 from typing import TYPE_CHECKING, Callable
 
@@ -22,7 +23,7 @@ from QuickServeModuleLibrary.decorators import (
     page,
     action,
     on_instance_duplicate,
-    on_quickserve_load,
+    on_quickserve_load, on_quickserve_shutdown,
 )
 from .audit import AuditConfigureServerMemory, AuditPlayerManagement
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
@@ -143,6 +144,16 @@ class Module:
         proc = self.simple_controller_process_manager.get_process(instance)
         if proc and proc.is_alive():
             self.execute_command(instance=instance, args=["say", "Backup", "complete!"])
+
+    @on_quickserve_shutdown
+    def on_shutdown(self, instance: "BaseInstance"):
+        proc = self.simple_controller_process_manager.get_process(instance)
+        if proc and proc.is_alive():
+            logger.info(f"Shutting down process for %s", instance.uuid)
+            proc.terminate()
+
+            while proc.is_alive():
+                time.sleep(.1)
 
     @staticmethod
     def get_configuration(instance: "BaseInstance"):

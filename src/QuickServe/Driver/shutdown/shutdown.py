@@ -24,10 +24,9 @@ class Shutdown:
         signal.signal(signal.SIGINT, self.handle_shutdown)
         signal.signal(signal.SIGTERM, self.handle_shutdown)
 
-    def register_callback(self, func: Callable, priority: int = 0) -> None:
-        self.callbacks.append((priority, func))
+    def register_callback(self, func: Callable) -> None:
+        self.callbacks.append(func)
         self.callbacks_left += 1
-        self.callbacks.sort(key=lambda callback: callback[0], reverse=True)
 
     def _execute_callback(self, callback):
         try:
@@ -43,7 +42,7 @@ class Shutdown:
 
         self.callbacks_left = len(self.callbacks)
 
-        for priority, callback in self.callbacks:
+        for callback in self.callbacks:
             Thread(
                 target=self._execute_callback, args=(callback,), daemon=False
             ).start()

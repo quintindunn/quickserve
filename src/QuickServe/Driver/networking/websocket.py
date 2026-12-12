@@ -76,7 +76,7 @@ class WebsocketServer:
         self._stop = asyncio.Event()
 
         if shutdown_handler:
-            shutdown_handler.register_callback(func=self.stop, priority=100)
+            shutdown_handler.register_callback(func=self.stop)
 
     def get_instance_manager(self):
         return self._instance_manager
@@ -121,4 +121,4 @@ class WebsocketServer:
 
         :return: None
         """
-        self._stop.set()
+        # self._stop.set()

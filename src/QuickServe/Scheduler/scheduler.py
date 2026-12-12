@@ -60,7 +60,7 @@ class Scheduler:
         self._jobs_changed = threading.Condition()
 
         if shutdown_handler:
-            shutdown_handler.register_callback(func=self.stop, priority=100)
+            shutdown_handler.register_callback(func=self.stop)
 
         self._sequence = count()
 
