@@ -23,7 +23,8 @@ from QuickServeModuleLibrary.decorators import (
     page,
     action,
     on_instance_duplicate,
-    on_quickserve_load, on_quickserve_shutdown,
+    on_quickserve_load,
+    on_quickserve_shutdown,
 )
 from .audit import AuditConfigureServerMemory, AuditPlayerManagement
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
@@ -153,7 +154,7 @@ class Module:
             proc.terminate()
 
             while proc.is_alive():
-                time.sleep(.1)
+                time.sleep(0.1)
 
     @staticmethod
     def get_configuration(instance: "BaseInstance"):
