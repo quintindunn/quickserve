@@ -6,7 +6,7 @@ Date: 09/09/2026
 """
 
 import gzip
-from datetime import datetime
+from datetime import datetime, timedelta
 from threading import Thread
 
 import logging
@@ -48,6 +48,8 @@ if __name__ == "__main__":
     from QuickServe.Driver.networking.websockets.token_manager import (
         WebsocketTokenManager,
     )
+
+    from QuickServe.Driver.networking.upnp.port_manager import PortManager
 
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
 
@@ -98,6 +100,9 @@ if __name__ == "__main__":
     runtime_manager = RuntimeManager(workspace=workspace)
 
     config = Config(workspace=workspace)
+
+    port_manager = PortManager(driver_settings=config.driver, scheduler=scheduler)
+    port_manager.enable_periodic_refresh(timedelta(seconds=10))
 
     database = create_database(file_path=config.database.file_path)
     db_initialize(database=database)

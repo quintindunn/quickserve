@@ -7,13 +7,16 @@ Date: 12/12/2026
 
 import dataclasses
 import logging
+from datetime import timedelta, datetime
 from functools import wraps
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import sys
 from miniupnpc import UPnP
 
+
 if TYPE_CHECKING:
+    from QuickServe.Scheduler.scheduler import Scheduler
     from QuickServe.FileSystem.config import DriverModel
 
 logger = logging.getLogger(__name__)
@@ -25,6 +28,16 @@ class UPnPDisabled(Exception): ...
 
 
 class NoInternetGatewayDeviceFound(Exception):
+    def __init__(self, msg: str):
+        self.msg = msg
+
+    def __str__(self):
+        return self.msg
+
+    __repr__ = __str__
+
+
+class InvalidProtocolError(Exception):
     def __init__(self, msg: str):
         self.msg = msg
 
@@ -52,11 +65,20 @@ def requires_upnp(func):
 @dataclasses.dataclass
 class UPnPMapping:
     external_port: int
-    protocol: str
+    protocol: Literal["TCP", "UDP"]
     internal_host: str
     internal_port: int
     description: str
     remote_host: str
+
+    def __eq__(self, other):
+        return (
+                self.remote_host == other.remote_host and
+                self.external_port == other.external_port and
+                self.protocol == other.protocol and
+                self.internal_host == other.internal_host and
+                self.internal_port == other.internal_port
+        )
 
 
 class UPnPClient:
@@ -68,8 +90,10 @@ class UPnPClient:
     client: "UPnP"
     _mappings: list[UPnPMapping]
 
-    def __init__(self, driver_settings: "DriverModel"):
+    def __init__(self, driver_settings: "DriverModel", scheduler: "Scheduler"):
         self.settings = driver_settings
+        self.scheduler = scheduler
+
         self._mappings = list()
         if not self.settings.allow_upnp_forwarding:
             return
@@ -94,13 +118,22 @@ class UPnPClient:
         logger.debug("Internet gateway device selected.")
 
     @requires_upnp
-    def _update_mappings(self):
-        self._mappings = self.get_mappings()
+    def _update_mappings(self) -> None:
+        """
+        Refreshes the mapping from the IGD.
+        :return:
+        """
+        self._mappings = self.get_mappings(refresh=True)
 
     @requires_upnp
     def _clear_mappings(self):
+        """
+        Clears all UPnP mappings associated with QuickServe.
+        :return: None
+        """
+
         logger.debug("Clearing all UPnP mappings associated with QuickServe")
-        for mapping in self._mappings:
+        for mapping in self.get_mappings(refresh=True):
             logger.debug(
                 f"Removing mapping from %s -> %s:%d",
                 mapping.external_port,
@@ -110,11 +143,14 @@ class UPnPClient:
             self.remove_mapping(mapping)
 
     @requires_upnp
-    def get_mappings(self) -> list[UPnPMapping]:
+    def get_mappings(self, refresh: bool = False) -> list[UPnPMapping]:
         """
         Gets all current mappings.
         :return: List of UPnPMapping objects from the IGD which have the correct description prefix.
         """
+
+        if not refresh:
+            return self._mappings
 
         logger.debug("Scanning for existing port mappings.")
 
@@ -143,7 +179,13 @@ class UPnPClient:
         return mappings
 
     @requires_upnp
-    def remove_mapping(self, mapping: "UPnPMapping"):
+    def remove_mapping(self, mapping: "UPnPMapping") -> None:
+        """
+        Removes a UPnP mapping.
+        :param mapping: The mapping to remove
+        :return: None
+        """
+
         logger.info(
             "Deleting port mapping %s -> %s:%d",
             mapping.external_port,
@@ -158,7 +200,13 @@ class UPnPClient:
             pass
 
     @requires_upnp
-    def add_mapping(self, mapping: "UPnPMapping"):
+    def add_mapping(self, mapping: "UPnPMapping") -> None:
+        """
+        Registers a UPnP mapping.
+        :param mapping: The mapping to register
+        :return: None
+        """
+
         logger.info(
             "Adding port mapping %s -> %s:%s",
             mapping.external_port,
@@ -182,14 +230,16 @@ class UPnPClient:
         external_port: int,
         internal_host: str,
         internal_port: int,
-    ):
+        protocol: Literal["TCP", "UDP"]
+    ) -> bool:
         """
         Checks that a UPnP rule exists.
-        :param remote_host:
-        :param external_port:
-        :param internal_host:
-        :param internal_port:
-        :return:
+        :param remote_host: The remote host of the mapping. (Almost always "")
+        :param external_port: The external port of the mapping.
+        :param internal_host: The internal host of the mapping.
+        :param internal_port: The internal port of the mapping.
+        :param protocol: The protocol of the mapping.
+        :return: True if a UPnP mapping is found, else False.
         """
 
         # Would be slightly faster to use a hashmap for this, however the chance for it to have any noticeable
@@ -207,16 +257,32 @@ class UPnPClient:
                 and mapping.external_port == external_port
                 and mapping.internal_host == internal_host
                 and mapping.internal_port == internal_port
+                and mapping.protocol == protocol
             ):
                 return True
         return False
 
     @property
     @requires_upnp
-    def lanaddr(self):
+    def lanaddr(self) -> str:
+        """
+        Gets the private address of the local host machine
+        :return: The lan address.
+        """
         return self.client.lanaddr
 
-    def __del__(self):
+    @requires_upnp
+    def schedule_periodic_refreshes(self, interval: timedelta) -> None:
+        """
+        Enables periodic refreshes of the UPnPClient's mappings
+        :param interval: The interval for how often to refresh the mappings.
+        :return: None
+        """
+
+        now = datetime.now()
+        self.scheduler.submit_recurring_job(interval=interval, initial_start_time=now + interval, func=self._update_mappings)
+
+    def __del__(self) -> None:
         self._clear_mappings()
 
 
