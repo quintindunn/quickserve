@@ -69,17 +69,8 @@ class UPnPMapping:
     protocol: Literal["TCP", "UDP"]
     internal_host: str
     internal_port: int
-    description: str
+    description: str = dataclasses.field(compare=False)
     remote_host: str
-
-    def __eq__(self, other):
-        return (
-                self.remote_host == other.remote_host and
-                self.external_port == other.external_port and
-                self.protocol == other.protocol and
-                self.internal_host == other.internal_host and
-                self.internal_port == other.internal_port
-        )
 
 
 class UPnPClient:
