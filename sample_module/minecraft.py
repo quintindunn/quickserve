@@ -24,7 +24,8 @@ from QuickServeModuleLibrary.decorators import (
     action,
     on_instance_duplicate,
     on_quickserve_load,
-    on_quickserve_shutdown, on_upnp_state_change,
+    on_quickserve_shutdown,
+    on_upnp_state_change,
 )
 from .audit import AuditConfigureServerMemory, AuditPlayerManagement
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
@@ -168,17 +169,20 @@ class Module:
             self.execute_command(instance=instance, args=["say", "Backup", "complete!"])
 
     @on_upnp_state_change
-    def set_forwarding_rules(self, instance: "BaseInstance", state: bool):
+    def set_forwarding_rules(self, instance: "BaseInstance"):
+        logger.info("Updating forwarding rules")
         proc = self.simple_controller_process_manager.get_process(instance)
-        if not (proc and proc.is_alive()):
-            return
 
-        if state:
+        if instance.upnp_enabled:
             for port in self.get_ports(instance=instance):
-                self.port_interface.request_port(instance=instance, port=port, description=f"Instance {instance.uuid}")
-        else:
-            for port in self.get_ports(instance=instance):
-                self.port_interface.free_port(instance=instance, port=port)
+                if proc and proc.is_alive():
+                    self.port_interface.request_port(
+                        instance=instance,
+                        port=port,
+                        description=f"Instance {instance.uuid}",
+                    )
+                else:
+                    self.port_interface.free_port(instance=instance, port=port)
 
     @page(page_name="about")
     def about(self, *_, **__) -> str:
@@ -340,6 +344,8 @@ class Module:
             root_dir=instance.working_directory() / "server",
             history_buffer_flush_interval=20,
             custom_stop_command="stop",
+            on_start=lambda: self.set_forwarding_rules(instance=instance),
+            on_stop=lambda: self.set_forwarding_rules(instance=instance),
         )
         process.on_stderr(send_callback)
         process.on_stdout(send_callback)

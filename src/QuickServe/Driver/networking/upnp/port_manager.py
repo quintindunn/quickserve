@@ -4,11 +4,16 @@ The port manager for QuickServe
 Author: Quintin Dunn
 Date: 12/12/2026
 """
+
 import logging
 from datetime import timedelta
 from typing import Literal
 
-from QuickServe.Driver.networking.upnp.upnp import UPnPClient, UPnPMapping, InvalidProtocolError
+from QuickServe.Driver.networking.upnp.upnp import (
+    UPnPClient,
+    UPnPMapping,
+    InvalidProtocolError,
+)
 from QuickServe.Driver.shutdown import Shutdown
 from QuickServe.FileSystem.config import DriverModel
 
@@ -19,12 +24,28 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-class PortManager:
-    def __init__(self, driver_settings: "DriverModel", scheduler: "Scheduler", shutdown_handler: "Shutdown"):
-        self.driver_settings = driver_settings
-        self._upnp_client = UPnPClient(driver_settings=driver_settings, scheduler=scheduler, shutdown_handler=shutdown_handler)
 
-    def add_mapping(self, port: int, protocol: Literal["TCP", "UDP"], description: str, blocking: bool = False) -> "UPnPMapping":
+class PortManager:
+    def __init__(
+        self,
+        driver_settings: "DriverModel",
+        scheduler: "Scheduler",
+        shutdown_handler: "Shutdown",
+    ):
+        self.driver_settings = driver_settings
+        self._upnp_client = UPnPClient(
+            driver_settings=driver_settings,
+            scheduler=scheduler,
+            shutdown_handler=shutdown_handler,
+        )
+
+    def add_mapping(
+        self,
+        port: int,
+        protocol: Literal["TCP", "UDP"],
+        description: str,
+        blocking: bool = False,
+    ) -> "UPnPMapping":
         """
         Adds a port forwarding mapping.
         :param port: The port to forward.
@@ -45,12 +66,14 @@ class PortManager:
             protocol=protocol,
             remote_host="",
             internal_host=self._upnp_client.lanaddr,
-            description=description
+            description=description,
         )
         self._upnp_client.add_mapping(mapping=mapping)
         return mapping
 
-    def delete_mappings(self, port: int, protocol: Literal["TCP", "UDP"], blocking: bool = False):
+    def delete_mappings(
+        self, port: int, protocol: Literal["TCP", "UDP"], blocking: bool = False
+    ):
         """
         Deletes any QuickServe PortManager mappings on a port.
         :param port: The port to try to remove a mapping for.
@@ -61,14 +84,16 @@ class PortManager:
         if not blocking:  # TODO: Implement the blocking parameter
             logger.warning("The blocking parameter is currently not implemented!")
 
-        self._upnp_client.remove_mapping(UPnPMapping(
-            internal_port=port,
-            external_port=port,
-            protocol=protocol,
-            remote_host="",
-            internal_host=self._upnp_client.lanaddr,
-            description=""
-        ))
+        self._upnp_client.remove_mapping(
+            UPnPMapping(
+                internal_port=port,
+                external_port=port,
+                protocol=protocol,
+                remote_host="",
+                internal_host=self._upnp_client.lanaddr,
+                description="",
+            )
+        )
 
     def get_mappings(self, refresh: bool = False) -> list[UPnPMapping]:
         """
@@ -78,7 +103,9 @@ class PortManager:
         """
         return self._upnp_client.get_mappings(refresh=refresh)
 
-    def check_if_port_is_mapped(self, port: int, protocol: Literal["TCP", "UDP"]) -> bool:
+    def check_if_port_is_mapped(
+        self, port: int, protocol: Literal["TCP", "UDP"]
+    ) -> bool:
         """
         Checks if a port is forwarded for QuickServe.
         :return: True if the port is forwarded, else False
@@ -88,7 +115,7 @@ class PortManager:
             external_port=port,
             remote_host="",
             internal_host=self._upnp_client.lanaddr,
-            protocol=protocol
+            protocol=protocol,
         )
 
     def enable_periodic_refresh(self, interval: timedelta | None = None) -> None:

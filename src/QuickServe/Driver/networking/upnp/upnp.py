@@ -82,7 +82,12 @@ class UPnPClient:
     client: "UPnP"
     _mappings: list[UPnPMapping]
 
-    def __init__(self, driver_settings: "DriverModel", scheduler: "Scheduler", shutdown_handler: "Shutdown"):
+    def __init__(
+        self,
+        driver_settings: "DriverModel",
+        scheduler: "Scheduler",
+        shutdown_handler: "Shutdown",
+    ):
         self.settings = driver_settings
         self.scheduler = scheduler
 
@@ -224,7 +229,7 @@ class UPnPClient:
         external_port: int,
         internal_host: str,
         internal_port: int,
-        protocol: Literal["TCP", "UDP"]
+        protocol: Literal["TCP", "UDP"],
     ) -> bool:
         """
         Checks that a UPnP rule exists.
@@ -274,7 +279,11 @@ class UPnPClient:
         """
 
         now = datetime.now()
-        self.scheduler.submit_recurring_job(interval=interval, initial_start_time=now + interval, func=self._update_mappings)
+        self.scheduler.submit_recurring_job(
+            interval=interval,
+            initial_start_time=now + interval,
+            func=self._update_mappings,
+        )
 
     def __del__(self) -> None:
         self._clear_mappings()

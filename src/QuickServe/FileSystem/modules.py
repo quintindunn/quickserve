@@ -107,7 +107,7 @@ class BaseModule:
             module=self,
             runtime_manager=self.runtime_manager,
             audit_manager=self.audit_manager,
-            port_interface=self.port_interface
+            port_interface=self.port_interface,
         )
 
         if isinstance(self._remove_attr_on_load, str):

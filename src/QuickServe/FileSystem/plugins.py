@@ -146,7 +146,7 @@ class PluginLoader:
                 scheduler=self.scheduler,
                 qs_version=self.qs_version,
                 audit_manager=self.audit_manager,
-                port_interface=self.port_interface
+                port_interface=self.port_interface,
             )
             module.load_module()
             name = module.module.NAME

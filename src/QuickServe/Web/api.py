@@ -4,6 +4,7 @@ The api blueprint for QuickServe
 Author: Quintin Dunn
 Date: 10/06/2026
 """
+
 import logging
 
 from flask import Blueprint, request, current_app, render_template, jsonify
@@ -22,6 +23,7 @@ api = Blueprint("api", __name__, url_prefix="/api/v1")
 
 
 logger = logging.getLogger(__name__)
+
 
 @api.route("/search")
 def search() -> ResponseReturnValue:
@@ -131,8 +133,8 @@ def instance_set_upnp(uuid: str) -> ResponseReturnValue:
         module.module, "QS_INTERNAL_ON_UPNP_STATE_CHANGE"
     ):
         logger.info("Calling UPnP state change callback on %s", instance.uuid)
-        module.module.QS_INTERNAL_ON_UPNP_STATE_CHANGE(current_app.extensions["quickserve.instance_manager"].from_uuid(uuid), new_state)
+        module.module.QS_INTERNAL_ON_UPNP_STATE_CHANGE(
+            current_app.extensions["quickserve.instance_manager"].from_uuid(uuid)
+        )
 
-    return jsonify({
-        "success": True
-    })
+    return jsonify({"success": True})

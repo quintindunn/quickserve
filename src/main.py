@@ -64,10 +64,15 @@ if __name__ == "__main__":
     from QuickServe.Web.server import FlaskServer
 
     logging.getLogger("websockets.server").setLevel(logging.ERROR)
-    logging.getLogger("QuickServe.Driver.networking.websockets.websocket_handlers").setLevel(logging.INFO)
-    logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(logging.INFO)
-    logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(logging.INFO)
-
+    logging.getLogger(
+        "QuickServe.Driver.networking.websockets.websocket_handlers"
+    ).setLevel(logging.INFO)
+    logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(
+        logging.INFO
+    )
+    logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(
+        logging.INFO
+    )
 
     workspace = Workspace()
     log_folder = workspace.root / "logs"
@@ -107,7 +112,11 @@ if __name__ == "__main__":
 
     config = Config(workspace=workspace)
 
-    port_manager = PortManager(driver_settings=config.driver, scheduler=scheduler, shutdown_handler=shutdown_handler)
+    port_manager = PortManager(
+        driver_settings=config.driver,
+        scheduler=scheduler,
+        shutdown_handler=shutdown_handler,
+    )
     port_manager.enable_periodic_refresh(timedelta(minutes=5))
 
     port_interface = PortInterface(port_manager=port_manager)
@@ -126,14 +135,14 @@ if __name__ == "__main__":
         scheduler=scheduler,
         qs_version=QS_VERSION,
         audit_manager=audit_manager,
-        port_interface=port_interface
+        port_interface=port_interface,
     ).load_all()
 
     instance_manager = InstanceManager(
         catalog=catalog,
         workspace=workspace,
         repository=PeeweeInstanceManager(),
-        shutdown_handler=shutdown_handler
+        shutdown_handler=shutdown_handler,
     )
 
     search_engine = Search(catalog=catalog, instance_manager=instance_manager)
