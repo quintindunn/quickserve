@@ -599,7 +599,8 @@
                     {% for file in context.files %}
                         <tr class="fs-row">
                             <td class="fs-col-name">
-                                <a class="fs-name" href="{% if file.isFile %}{% if file.canEdit %}?file=.{{ file.cwd }}{{ file.filename }}{% else %}#{% endif %}{% else %}?directory=.{{ file.cwd }}{{ file.filename }}{% endif %}">
+                                <a class="fs-name"
+                                   href="{% if file.isFile %}{% if file.canEdit %}?file=.{{ file.cwd }}{{ file.filename }}{% else %}#{% endif %}{% else %}?directory=.{{ file.cwd }}{{ file.filename }}{% endif %}">
                                     <img src="{% if file.isFile %}{{ url_for('static', filename='common/file-code-svgrepo-com.svg') }}{% else %}{{ url_for('static', filename='common/folder-svgrepo-com.svg') }}{% endif %}"
                                          alt="{% if file.isFile %}File{% else %}Folder{% endif %}">
                                     <span>{{ file.filename }}</span>

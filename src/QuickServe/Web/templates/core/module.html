@@ -32,8 +32,10 @@
                     </svg>
                 </span>
                 <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
-                <p>Instance of <a class="unstyled-anchor module-instance-module-anchor"
-    href="{{ url_for("modules.module_about", module_name=context.module_name) }}">{{ context.module_name }} V{{ context.module_version }}</a></p>
+                <p>
+                    Instance of <a class="unstyled-anchor module-instance-module-anchor"
+    href="{{ url_for("modules.module_about", module_name=context.module_name) }}">{{ context.module_name }} V{{ context.module_version }}</a>
+                </p>
             {% else %}
                 <a class="unstyled-anchor"
                    href="{{ url_for("modules.module_about", module_name=context.module_name) }}">
@@ -52,7 +54,9 @@
                         <div class="module-upnp-enabled">
                             <span>Port Forward</span>
                             <label class="switch">
-                                <input type="checkbox" {% if context.instance_upnp_enabled %}checked{% endif %} id="enable-port-forwarding">
+                                <input type="checkbox"
+                                       {% if context.instance_upnp_enabled %}checked{% endif %}
+                                       id="enable-port-forwarding">
                                 <span class="slider round"></span>
                             </label>
                         </div>
@@ -81,7 +85,10 @@
             {% if context.module_authors %}
                 <span>Module by
                     {% for author in context.module_authors %}
-                        <a href="{{ author.github }}">{{ author.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>
+                        <a href="{{ author.github }}">{{ author.name }}</a>
+                        {% if not loop.last %},{% endif %}
+                    {% endfor %}
+                </span>
             {% endif %}
             <div class="spacer"></div>
             <div class="pages">
