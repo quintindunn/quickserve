@@ -183,6 +183,9 @@ class Module:
                     )
                 else:
                     self.port_interface.free_port(instance=instance, port=port)
+        else:
+            for port in self.get_ports(instance=instance):
+                self.port_interface.free_port(instance=instance, port=port)
 
     @page(page_name="about")
     def about(self, *_, **__) -> str:
