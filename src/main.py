@@ -102,7 +102,7 @@ if __name__ == "__main__":
     config = Config(workspace=workspace)
 
     port_manager = PortManager(driver_settings=config.driver, scheduler=scheduler)
-    port_manager.enable_periodic_refresh(timedelta(seconds=10))
+    port_manager.enable_periodic_refresh(timedelta(minutes=5))
 
     database = create_database(file_path=config.database.file_path)
     db_initialize(database=database)
