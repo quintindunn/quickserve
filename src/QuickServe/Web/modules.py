@@ -111,6 +111,7 @@ def _render_module_page(
         "websocket_host": websocket_server.host,
         "websocket_port": websocket_server.port,
         "page_name": page,
+        "upnp_supported": current_app.extensions["quickserve.driver_config"].allow_upnp_forwarding
     }
 
     if hasattr(module, "AUTHORS"):
@@ -125,6 +126,8 @@ def _render_module_page(
     page = module.QS_INTERNAL_REGISTERED_PAGES[page]
     if "instance_uuid" in context:
         ctx["isInstance"] = True
+        instance = InstanceModel.select().where(InstanceModel.instance_uuid == context["instance_uuid"]).first()
+        ctx["instance_upnp_enabled"] = instance.upnp_forwarding
 
         def build_callback():
             def callback(message: str):

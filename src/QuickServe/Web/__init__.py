@@ -99,6 +99,7 @@ def create_app(
     app.register_blueprint(api)
     app.register_blueprint(admin)
 
+    app.extensions["quickserve.driver_config"] = config.driver
     app.extensions["quickserve.catalog"] = catalog
     app.extensions["quickserve.instance_manager"] = instance_manager
     app.extensions["quickserve.websocket_server"] = websocket_server

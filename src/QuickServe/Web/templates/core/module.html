@@ -48,6 +48,15 @@
             {% endif %}
             {% if context.isInstance %}
                 <div class="module-size-parent">
+                    {% if context.upnp_supported %}
+                        <div class="module-upnp-enabled">
+                            <span>Port Forward</span>
+                            <label class="switch">
+                                <input type="checkbox" {% if context.instance_upnp_enabled %}checked{% endif %} id="enable-port-forwarding">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    {% endif %}
                     <div class="module-size">
                         <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
                         <svg fill="currentColor"
@@ -88,6 +97,22 @@
         </div>
         {% if context.instance_uuid %}
             <script defer>
+                {% if context.isInstance %}
+                const port_forwarding_checkbox = document.getElementById("enable-port-forwarding");
+
+                port_forwarding_checkbox.addEventListener("change", (e) => {
+                    fetch({{ url_for("api.instance_set_upnp", uuid=context.instance_uuid) | tojson }}, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            upnp_enabled: e.target.checked,
+                        }),
+                    });
+                });
+                {% endif %}
+
                 const delete_instance_btn = document.getElementById("qs-instance-delete");
                 let instance_name = {{ context.instance_name | tojson }}
 

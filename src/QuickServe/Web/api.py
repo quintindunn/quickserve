@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 
 from QuickServe.Application.instances import InstanceManager
 from QuickServe.Common.search import Search
+from QuickServe.Database.instances import InstanceModel
 from QuickServe.Database.users import UserModel
 from QuickServe.FileSystem.plugins import ModuleCatalog
 from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChange
@@ -106,3 +107,14 @@ def change_password() -> ResponseReturnValue:
     row.save()
 
     return jsonify({"success": True}), 200
+
+
+@api.route("/<uuid>/toggleUpnp", methods=["POST"])
+def instance_set_upnp(uuid: str) -> ResponseReturnValue:
+    instance = InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
+    instance.upnp_forwarding = request.json.get("upnp_enabled", False)
+    instance.save()
+
+    return jsonify({
+        "success": True
+    })
