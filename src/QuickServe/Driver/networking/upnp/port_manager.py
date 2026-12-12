@@ -9,6 +9,7 @@ from datetime import timedelta
 from typing import Literal
 
 from QuickServe.Driver.networking.upnp.upnp import UPnPClient, UPnPMapping, InvalidProtocolError
+from QuickServe.Driver.shutdown import Shutdown
 from QuickServe.FileSystem.config import DriverModel
 
 from typing import TYPE_CHECKING
@@ -19,9 +20,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 class PortManager:
-    def __init__(self, driver_settings: "DriverModel", scheduler: "Scheduler"):
+    def __init__(self, driver_settings: "DriverModel", scheduler: "Scheduler", shutdown_handler: "Shutdown"):
         self.driver_settings = driver_settings
-        self._upnp_client = UPnPClient(driver_settings=driver_settings, scheduler=scheduler)
+        self._upnp_client = UPnPClient(driver_settings=driver_settings, scheduler=scheduler, shutdown_handler=shutdown_handler)
 
     def add_mapping(self, port: int, protocol: Literal["TCP", "UDP"], description: str, blocking: bool = False) -> "UPnPMapping":
         """
@@ -46,7 +47,7 @@ class PortManager:
             internal_host=self._upnp_client.lanaddr,
             description=description
         )
-        self._upnp_client.remove_mapping(mapping=mapping)
+        self._upnp_client.add_mapping(mapping=mapping)
         return mapping
 
     def delete_mappings(self, port: int, protocol: Literal["TCP", "UDP"], blocking: bool = False):

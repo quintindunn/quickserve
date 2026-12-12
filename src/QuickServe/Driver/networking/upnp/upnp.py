@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Literal
 import sys
 from miniupnpc import UPnP
 
+from QuickServe.Driver.shutdown import Shutdown
 
 if TYPE_CHECKING:
     from QuickServe.Scheduler.scheduler import Scheduler
@@ -90,7 +91,7 @@ class UPnPClient:
     client: "UPnP"
     _mappings: list[UPnPMapping]
 
-    def __init__(self, driver_settings: "DriverModel", scheduler: "Scheduler"):
+    def __init__(self, driver_settings: "DriverModel", scheduler: "Scheduler", shutdown_handler: "Shutdown"):
         self.settings = driver_settings
         self.scheduler = scheduler
 
@@ -101,6 +102,8 @@ class UPnPClient:
         self.client = UPnP()
         self._select_igd()
         self._update_mappings()
+
+        shutdown_handler.register_callback(self._clear_mappings)
 
     @requires_upnp
     def _select_igd(self):
