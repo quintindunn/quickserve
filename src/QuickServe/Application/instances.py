@@ -12,6 +12,7 @@ from enum import STRICT
 from typing import TYPE_CHECKING, Any, Generator
 from uuid import UUID, uuid4
 
+from QuickServe.Driver.shutdown import Shutdown
 from QuickServe.contracts import InstanceRecord, InstanceRepository
 from QuickServe.Driver.instance.base_instance import BaseInstance
 
@@ -33,6 +34,7 @@ class InstanceManager:
         catalog: ModuleCatalog,
         workspace: Workspace,
         repository: InstanceRepository,
+        shutdown_handler: "Shutdown | None" = None,
     ) -> None:
         """
         Initializes the module instance manager.
@@ -40,12 +42,15 @@ class InstanceManager:
         :param catalog: The loaded module catalog.
         :param workspace: The workspace used for instance files.
         :param repository: The persistence implementation for instance records.
+        :param shutdown_handler: The shutdown handler for QuickServe.
         :return: None
         """
         self.catalog = catalog
         self.workspace = workspace
         self.repository = repository
         self._instances: dict[str, BaseInstance] = {}
+        if shutdown_handler:
+            shutdown_handler.register_callback(self.on_shutdown)
 
         for instance in self.load_all():
             if hasattr(instance.base_module.module, "QS_INTERNAL_ON_QUICKSERVE_LOAD"):
@@ -74,6 +79,14 @@ class InstanceManager:
                         raise ValueError(
                             "Module.get_port must return a list of integer ports."
                         )
+
+    def on_shutdown(self):
+        logger.info("Sending shutdown calls to instances.")
+        for instance in self.load_all():
+            if hasattr(
+                instance.base_module.module, "QS_INTERNAL_ON_QUICKSERVE_SHUTDOWN"
+            ):
+                instance.base_module.module.QS_INTERNAL_ON_QUICKSERVE_SHUTDOWN(instance)
 
     def new_instance(self, module_name: str, instance_name: str) -> BaseInstance:
         """

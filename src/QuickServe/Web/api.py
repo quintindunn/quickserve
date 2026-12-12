@@ -61,7 +61,9 @@ def delete_user() -> ResponseReturnValue:
     if target is None or row is None:
         return jsonify({"success": False, "error": "bad request"}), 400
 
-    AuditUserDelete(current_app.extensions["quickserve.audit_manager"]).log(row.username)
+    AuditUserDelete(current_app.extensions["quickserve.audit_manager"]).log(
+        row.username
+    )
 
     UserModel.delete_by_id(row.id)
     return jsonify({"success": True}), 200

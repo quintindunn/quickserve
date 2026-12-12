@@ -9,11 +9,10 @@ import gzip
 from datetime import datetime
 from threading import Thread
 
-import asyncio
+import logging
+import time
 
-from QuickServe.Audit.audit import AuditManager
-from QuickServe.Common.search import Search
-from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+import asyncio
 
 QS_VERSION = "0.2.0"
 
@@ -22,6 +21,7 @@ def start_websocket(ws_server):
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     loop.run_until_complete(ws_server.start())
+    loop.stop()
 
 
 def start_scheduler(scheduler_: "Scheduler"):
@@ -29,6 +29,7 @@ def start_scheduler(scheduler_: "Scheduler"):
 
 
 if __name__ == "__main__":
+    from QuickServe.Audit.audit import AuditManager
     from QuickServe.Application.instances import InstanceManager
 
     from QuickServe.Database.database import create_database
@@ -52,7 +53,9 @@ if __name__ == "__main__":
 
     from QuickServe.Scheduler.scheduler import Scheduler
 
-    import logging
+    from QuickServe.Driver.shutdown import Shutdown
+
+    from QuickServe.Web.server import FlaskServer
 
     logging.getLogger("websockets.server").setLevel(logging.ERROR)
 
@@ -86,7 +89,9 @@ if __name__ == "__main__":
         ],
     )
 
-    scheduler = Scheduler()
+    shutdown_handler = Shutdown()
+
+    scheduler = Scheduler(shutdown_handler=shutdown_handler)
 
     runtime_manager = RuntimeManager(workspace=workspace)
 
@@ -112,6 +117,7 @@ if __name__ == "__main__":
         catalog=catalog,
         workspace=workspace,
         repository=PeeweeInstanceManager(),
+        shutdown_handler=shutdown_handler,
     )
 
     search_engine = Search(catalog=catalog, instance_manager=instance_manager)
@@ -122,6 +128,7 @@ if __name__ == "__main__":
         config=config.web,
         instance_manager=instance_manager,
         token_manager=websocket_token_manager,
+        shutdown_handler=shutdown_handler,
     )
 
     Thread(
@@ -145,9 +152,15 @@ if __name__ == "__main__":
         token_manager=websocket_token_manager,
         audit_manager=audit_manager,
     )
-    app.run(
+
+    flask_server = FlaskServer(
+        app=app,
         host=config.web.website_host,
         port=config.web.website_port,
         debug=config.web.website_debug,
-        use_reloader=False,
+        shutdown_handler=shutdown_handler,
     )
+    flask_server.start()
+
+    while not shutdown_handler.shutdown_event.is_set():
+        time.sleep(1)
