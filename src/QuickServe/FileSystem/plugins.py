@@ -12,6 +12,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from QuickServe.Audit.audit import AuditManager
+from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 from QuickServe.FileSystem.modules import BaseModule
 from QuickServe.FileSystem.path_resolver import Workspace
 from QuickServe.Runtimes.runtime_manager import RuntimeManager
@@ -101,6 +102,7 @@ class PluginLoader:
         scheduler: "Scheduler",
         qs_version: str,
         audit_manager: "AuditManager",
+        port_interface: "PortInterface",
     ) -> None:
         """
         Initializes the plugin loader.
@@ -111,6 +113,7 @@ class PluginLoader:
         :param scheduler: The QuickServe scheduler object.
         :param qs_version: The QuickServe version.
         :param audit_manager: The QuickServe audit log manager.
+        :param port_interface: The QuickServe port interface for within modules.
         :return: None
         """
         self.workspace = workspace
@@ -119,6 +122,7 @@ class PluginLoader:
         self.scheduler = scheduler
         self.qs_version = qs_version
         self.audit_manager = audit_manager
+        self.port_interface = port_interface
 
     def load_all(self) -> ModuleCatalog:
         """
@@ -142,6 +146,7 @@ class PluginLoader:
                 scheduler=self.scheduler,
                 qs_version=self.qs_version,
                 audit_manager=self.audit_manager,
+                port_interface=self.port_interface
             )
             module.load_module()
             name = module.module.NAME

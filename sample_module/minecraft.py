@@ -24,7 +24,7 @@ from QuickServeModuleLibrary.decorators import (
     action,
     on_instance_duplicate,
     on_quickserve_load,
-    on_quickserve_shutdown,
+    on_quickserve_shutdown, on_upnp_state_change,
 )
 from .audit import AuditConfigureServerMemory, AuditPlayerManagement
 from .downloader import Downloader, VersionManifestReleaseTypeEnum
@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from QuickServe.Application.instances import InstanceManager
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
     from QuickServe.Audit.audit import AuditManager
+    from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 
     from pathlib import Path
 
@@ -79,6 +80,7 @@ class Module:
         module: "BaseModule",
         runtime_manager: "RuntimeManager",
         audit_manager: "AuditManager",
+        port_interface: "PortInterface",
     ):
         logger.info(f"Loading module: {self.NAME}")
         self.module = module
@@ -91,6 +93,7 @@ class Module:
             for id_, version in self.downloader.version_manifest.versions.items()
         ]
         self.runtime_manager = runtime_manager
+        self.port_interface = port_interface
 
         self.simple_controller_process_manager = SimpleControllerProcessManager(
             self, audit_manager=audit_manager
@@ -115,6 +118,16 @@ class Module:
 
         self.create_instance_audit_log = AuditCreateInstance(self, audit_manager)
 
+    @on_quickserve_shutdown
+    def on_shutdown(self, instance: "BaseInstance"):
+        proc = self.simple_controller_process_manager.get_process(instance)
+        if proc and proc.is_alive():
+            logger.info(f"Shutting down process for %s", instance.uuid)
+            proc.terminate()
+
+            while proc.is_alive():
+                time.sleep(0.1)
+
     @staticmethod
     def get_ports(instance: "BaseInstance") -> list[int]:
         server_properties_location = (
@@ -134,6 +147,14 @@ class Module:
         except KeyError:
             return []
 
+    @staticmethod
+    def get_configuration(instance: "BaseInstance"):
+        cwd = instance.working_directory()
+        configuration_path = cwd / "configuration.json"
+
+        with configuration_path.open("r") as f:
+            return json.load(f)
+
     def pre_backup(self, instance: "BaseInstance"):
         proc = self.simple_controller_process_manager.get_process(instance)
         if proc and proc.is_alive():
@@ -146,23 +167,18 @@ class Module:
         if proc and proc.is_alive():
             self.execute_command(instance=instance, args=["say", "Backup", "complete!"])
 
-    @on_quickserve_shutdown
-    def on_shutdown(self, instance: "BaseInstance"):
+    @on_upnp_state_change
+    def set_forwarding_rules(self, instance: "BaseInstance", state: bool):
         proc = self.simple_controller_process_manager.get_process(instance)
-        if proc and proc.is_alive():
-            logger.info(f"Shutting down process for %s", instance.uuid)
-            proc.terminate()
+        if not (proc and proc.is_alive()):
+            return
 
-            while proc.is_alive():
-                time.sleep(0.1)
-
-    @staticmethod
-    def get_configuration(instance: "BaseInstance"):
-        cwd = instance.working_directory()
-        configuration_path = cwd / "configuration.json"
-
-        with configuration_path.open("r") as f:
-            return json.load(f)
+        if state:
+            for port in self.get_ports(instance=instance):
+                self.port_interface.request_port(instance=instance, port=port, description=f"Instance {instance.uuid}")
+        else:
+            for port in self.get_ports(instance=instance):
+                self.port_interface.free_port(instance=instance, port=port)
 
     @page(page_name="about")
     def about(self, *_, **__) -> str:

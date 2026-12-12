@@ -14,6 +14,8 @@ import time
 
 import asyncio
 
+from QuickServe.Driver.networking.upnp.module_interface import PortInterface
+
 QS_VERSION = "0.2.0"
 
 
@@ -62,6 +64,10 @@ if __name__ == "__main__":
     from QuickServe.Web.server import FlaskServer
 
     logging.getLogger("websockets.server").setLevel(logging.ERROR)
+    logging.getLogger("QuickServe.Driver.networking.websockets.websocket_handlers").setLevel(logging.INFO)
+    logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(logging.INFO)
+    logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(logging.INFO)
+
 
     workspace = Workspace()
     log_folder = workspace.root / "logs"
@@ -104,6 +110,8 @@ if __name__ == "__main__":
     port_manager = PortManager(driver_settings=config.driver, scheduler=scheduler, shutdown_handler=shutdown_handler)
     port_manager.enable_periodic_refresh(timedelta(minutes=5))
 
+    port_interface = PortInterface(port_manager=port_manager)
+
     database = create_database(file_path=config.database.file_path)
     db_initialize(database=database)
     db_connect(database=database)
@@ -118,13 +126,14 @@ if __name__ == "__main__":
         scheduler=scheduler,
         qs_version=QS_VERSION,
         audit_manager=audit_manager,
+        port_interface=port_interface
     ).load_all()
 
     instance_manager = InstanceManager(
         catalog=catalog,
         workspace=workspace,
         repository=PeeweeInstanceManager(),
-        shutdown_handler=shutdown_handler,
+        shutdown_handler=shutdown_handler
     )
 
     search_engine = Search(catalog=catalog, instance_manager=instance_manager)

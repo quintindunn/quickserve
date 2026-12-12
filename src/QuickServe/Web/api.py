@@ -4,6 +4,7 @@ The api blueprint for QuickServe
 Author: Quintin Dunn
 Date: 10/06/2026
 """
+import logging
 
 from flask import Blueprint, request, current_app, render_template, jsonify
 from flask.typing import ResponseReturnValue
@@ -19,6 +20,8 @@ from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChan
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
+
+logger = logging.getLogger(__name__)
 
 @api.route("/search")
 def search() -> ResponseReturnValue:
@@ -112,8 +115,23 @@ def change_password() -> ResponseReturnValue:
 @api.route("/<uuid>/toggleUpnp", methods=["POST"])
 def instance_set_upnp(uuid: str) -> ResponseReturnValue:
     instance = InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
-    instance.upnp_forwarding = request.json.get("upnp_enabled", False)
+    new_state = bool(request.json.get("upnp_enabled", False))
+    instance.upnp_forwarding = new_state
     instance.save()
+
+    instance_manager: "InstanceManager" = current_app.extensions[
+        "quickserve.instance_manager"
+    ]
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+
+    instance = instance_manager.from_uuid(uuid)
+    module = catalog.get(instance.module_name)
+
+    if hasattr(module, "module") and hasattr(
+        module.module, "QS_INTERNAL_ON_UPNP_STATE_CHANGE"
+    ):
+        logger.info("Calling UPnP state change callback on %s", instance.uuid)
+        module.module.QS_INTERNAL_ON_UPNP_STATE_CHANGE(current_app.extensions["quickserve.instance_manager"].from_uuid(uuid), new_state)
 
     return jsonify({
         "success": True
