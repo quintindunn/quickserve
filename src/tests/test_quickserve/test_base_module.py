@@ -63,6 +63,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
 
         module.load_module()
@@ -82,6 +83,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
 
         with self.assertRaises(InvalidModuleError):
@@ -102,6 +104,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
 
         with self.assertRaises(InvalidModuleError):
@@ -122,6 +125,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
 
         with self.assertRaises(InvalidModuleError):
@@ -138,6 +142,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
         module.load_module()
 
@@ -153,6 +158,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
         with self.assertRaises(InvalidModuleError):
             module.load_module()
@@ -168,6 +174,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
 
         with patch(
@@ -191,6 +198,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
 
         create_path = module.get_resource_path("create.html")
@@ -215,6 +223,7 @@ class TestBaseModule(unittest.TestCase):
             scheduler=None,  # noqa
             qs_version="0.0.1",
             audit_manager=MagicMock(),
+            port_interface=MagicMock()
         )
 
         with self.assertRaises(AssetDoesntExist):
