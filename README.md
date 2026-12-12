@@ -11,7 +11,7 @@ QuickServe is still in heavy development; many features are lacking in terms of 
 - Shared and automatic runtime installations.
 - Built-in file browsing, editing, deleting, and creating.
 - Create your own modules using an easy API.
-- **WIP**: Automatic port forwarding for the NightHawkRax70 router (and more in the future)\!
+- **WIP**: Automatic port forwarding using UPnP (See #110).
 
 ## Limitations:
 While writing this project, I have only been able to test on Ubuntu 26.04 and macOS 26.5.2. Subsequently, Windows has not been fully implemented and hasn't been tested.
