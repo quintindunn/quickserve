@@ -57,7 +57,7 @@ class WebsocketServer:
         config: "WebSettings",
         instance_manager: "InstanceManager",
         token_manager: "WebsocketTokenManager",
-        shutdown_handler: "Shutdown",
+        shutdown_handler: "Shutdown | None" = None,
     ):
         self.host = config.websocket_host
         self.port = config.websocket_port
@@ -75,7 +75,8 @@ class WebsocketServer:
         self._loop = None
         self._stop = asyncio.Event()
 
-        shutdown_handler.register_callback(func=self.stop, priority=100)
+        if shutdown_handler:
+            shutdown_handler.register_callback(func=self.stop, priority=100)
 
     def get_instance_manager(self):
         return self._instance_manager

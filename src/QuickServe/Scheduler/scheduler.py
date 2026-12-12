@@ -53,12 +53,14 @@ class Scheduler:
 
     running: bool
 
-    def __init__(self, shutdown_handler: "Shutdown"):
+    def __init__(self, shutdown_handler: "Shutdown | None" = None):
         self._jobs = list()
         self._recurring_jobs = list()
         self.running = True
         self._jobs_changed = threading.Condition()
-        shutdown_handler.register_callback(func=self.stop, priority=100)
+
+        if shutdown_handler:
+            shutdown_handler.register_callback(func=self.stop, priority=100)
 
         self._sequence = count()
 
