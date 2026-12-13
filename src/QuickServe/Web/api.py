@@ -17,7 +17,7 @@ from QuickServe.Common.search import Search
 from QuickServe.Database.instances import InstanceModel
 from QuickServe.Database.users import UserModel
 from QuickServe.FileSystem.plugins import ModuleCatalog
-from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChange
+from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChange, AuditPortForwarding
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -116,23 +116,33 @@ def change_password() -> ResponseReturnValue:
 
 @api.route("/<uuid>/toggleUpnp", methods=["POST"])
 def instance_set_upnp(uuid: str) -> ResponseReturnValue:
-    instance = InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
+    instance_model = InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
     new_state = bool(request.json.get("upnp_enabled", False))
-    instance.upnp_forwarding = new_state
-    instance.save()
+    changed = new_state != instance_model.upnp_forwarding
+
+    if not changed:
+        return jsonify({"success": False, "error": "State didn't change"})
+
+    instance_model.upnp_forwarding = new_state
+    instance_model.save()
 
     instance_manager: "InstanceManager" = current_app.extensions[
         "quickserve.instance_manager"
     ]
     catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
 
-    instance = instance_manager.from_uuid(uuid)
-    module = catalog.get(instance.module_name)
+    base_instance = instance_manager.from_uuid(uuid)
+    module = catalog.get(base_instance.module_name)
+    assert module
+
+    logger.info("Toggling UPnP forwarding to %s for %s", new_state, uuid)
+    AuditPortForwarding(current_app.extensions["quickserve.audit_manager"]).log(instance=base_instance, module=module.module, is_on=new_state)
+
 
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_ON_UPNP_STATE_CHANGE"
     ):
-        logger.info("Calling UPnP state change callback on %s", instance.uuid)
+        logger.info("Calling UPnP state change callback on %s", uuid)
         module.module.QS_INTERNAL_ON_UPNP_STATE_CHANGE(
             current_app.extensions["quickserve.instance_manager"].from_uuid(uuid)
         )
