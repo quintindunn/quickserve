@@ -129,7 +129,6 @@ class UPnPClient:
         """
         self._mappings = self.get_mappings(refresh=True)
 
-    @requires_upnp
     def _clear_mappings(self) -> None:
         """
         Clears all UPnP mappings associated with QuickServe.
@@ -183,7 +182,6 @@ class UPnPClient:
 
         return mappings
 
-    @requires_upnp
     def remove_mapping(self, mapping: "UPnPMapping") -> None:
         """
         Removes a UPnP mapping.
