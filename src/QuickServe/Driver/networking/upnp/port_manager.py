@@ -56,12 +56,15 @@ class PortManager:
         :return: The UPnPMapping object if the request is blocking, else None.
         """
         if not blocking:
-            Thread(target=self.add_mapping, kwargs={
-                "port": port,
-                "protocol": protocol,
-                "description": description,
-                "blocking": True
-            }).start()
+            Thread(
+                target=self.add_mapping,
+                kwargs={
+                    "port": port,
+                    "protocol": protocol,
+                    "description": description,
+                    "blocking": True,
+                },
+            ).start()
             return None
 
         if protocol not in ("TCP", "UDP"):
@@ -89,11 +92,10 @@ class PortManager:
         :return: None
         """
         if not blocking:
-            Thread(target=self.delete_mappings, kwargs={
-                "port": port,
-                "protocol": protocol,
-                "blocking": True
-            }).start()
+            Thread(
+                target=self.delete_mappings,
+                kwargs={"port": port, "protocol": protocol, "blocking": True},
+            ).start()
             return None
 
         self._upnp_client.remove_mapping(

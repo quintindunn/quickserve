@@ -17,7 +17,11 @@ from QuickServe.Common.search import Search
 from QuickServe.Database.instances import InstanceModel
 from QuickServe.Database.users import UserModel
 from QuickServe.FileSystem.plugins import ModuleCatalog
-from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChange, AuditPortForwarding
+from QuickServeModuleLibrary.audit import (
+    AuditUserDelete,
+    AuditUserPasswordChange,
+    AuditPortForwarding,
+)
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -116,7 +120,9 @@ def change_password() -> ResponseReturnValue:
 
 @api.route("/<uuid>/toggleUpnp", methods=["POST"])
 def instance_set_upnp(uuid: str) -> ResponseReturnValue:
-    instance_model = InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
+    instance_model = (
+        InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
+    )
     new_state = bool(request.json.get("upnp_enabled", False))
     changed = new_state != instance_model.upnp_forwarding
 
@@ -136,8 +142,9 @@ def instance_set_upnp(uuid: str) -> ResponseReturnValue:
     assert module
 
     logger.info("Toggling UPnP forwarding to %s for %s", new_state, uuid)
-    AuditPortForwarding(current_app.extensions["quickserve.audit_manager"]).log(instance=base_instance, module=module.module, is_on=new_state)
-
+    AuditPortForwarding(current_app.extensions["quickserve.audit_manager"]).log(
+        instance=base_instance, module=module.module, is_on=new_state
+    )
 
     if hasattr(module, "module") and hasattr(
         module.module, "QS_INTERNAL_ON_UPNP_STATE_CHANGE"
