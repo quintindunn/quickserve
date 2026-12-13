@@ -68,26 +68,33 @@ class PortInterface:
         :return: True if QuickServe can allocate the port for the instance, else False.
         """
 
+        if protocol is None:
+            if not self.request_port(
+                instance=instance,
+                port=port,
+                description=description,
+                protocol="TCP",
+            ):
+                return False
+
+            if not self.request_port(
+                instance=instance,
+                port=port,
+                description=description,
+                protocol="UDP",
+            ):
+                self.free_port(instance=instance, port=port, protocol="TCP")
+                return False
+
+            return True
+
+        if protocol not in ("TCP", "UDP"):
+            raise InvalidProtocolError(f"Protocol {protocol} is not supported.")
+
         with self._lookup_lock:
             if self.check_if_port_is_mapped(port=port, protocol=protocol):
                 logger.info("Port %d is already mapped", port)
                 return False
-
-            if protocol is None:
-                return self.request_port(
-                    instance=instance,
-                    port=port,
-                    description=description,
-                    protocol="TCP",
-                ) and self.request_port(
-                    instance=instance,
-                    port=port,
-                    description=description,
-                    protocol="UDP",
-                )
-
-            if protocol not in ("TCP", "UDP"):  # Redundant, but why not.
-                raise InvalidProtocolError(f"Protocol {protocol} is not supported.")
 
             if instance.uuid not in self._port_owners_tcp:
                 self._port_owners_tcp[instance.uuid] = set()
@@ -96,10 +103,9 @@ class PortInterface:
 
             if protocol == "TCP":
                 self._port_owners_tcp[instance.uuid].add(port)
-            elif protocol == "UDP":
+            else:
                 self._port_owners_udp[instance.uuid].add(port)
 
-        # TODO: Add logic for when to deny a port (If needed here, I'm not quite sure yet).
         self._port_manager.add_mapping(
             port=port, description=description, protocol=protocol
         )
@@ -161,3 +167,4 @@ class PortInterface:
         for udp_port in udp_ports:
             self.free_port(instance=instance, port=udp_port, protocol="UDP")
             count += 1
+        return count
