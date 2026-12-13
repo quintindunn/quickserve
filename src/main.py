@@ -6,22 +6,24 @@ Date: 09/09/2026
 """
 
 import gzip
-from datetime import datetime
+from datetime import datetime, timedelta
 from threading import Thread
+
+import logging
+import time
 
 import asyncio
 
-from QuickServe.Audit.audit import AuditManager
-from QuickServe.Common.search import Search
-from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 
-QS_VERSION = "0.2.0"
+QS_VERSION = "0.3.0"
 
 
 def start_websocket(ws_server):
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     loop.run_until_complete(ws_server.start())
+    loop.stop()
 
 
 def start_scheduler(scheduler_: "Scheduler"):
@@ -29,6 +31,7 @@ def start_scheduler(scheduler_: "Scheduler"):
 
 
 if __name__ == "__main__":
+    from QuickServe.Audit.audit import AuditManager
     from QuickServe.Application.instances import InstanceManager
 
     from QuickServe.Database.database import create_database
@@ -43,8 +46,12 @@ if __name__ == "__main__":
     from QuickServe.FileSystem.path_resolver import Workspace
     from QuickServe.FileSystem.plugins import PluginLoader
 
-    from QuickServe.Driver.networking.websocket import WebsocketServer
-    from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+    from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
+    from QuickServe.Driver.networking.websockets.token_manager import (
+        WebsocketTokenManager,
+    )
+
+    from QuickServe.Driver.networking.upnp.port_manager import PortManager
 
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
 
@@ -52,9 +59,20 @@ if __name__ == "__main__":
 
     from QuickServe.Scheduler.scheduler import Scheduler
 
-    import logging
+    from QuickServe.Driver.shutdown import Shutdown
+
+    from QuickServe.Web.server import FlaskServer
 
     logging.getLogger("websockets.server").setLevel(logging.ERROR)
+    logging.getLogger(
+        "QuickServe.Driver.networking.websockets.websocket_handlers"
+    ).setLevel(logging.INFO)
+    logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(
+        logging.INFO
+    )
+    logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(
+        logging.INFO
+    )
 
     workspace = Workspace()
     log_folder = workspace.root / "logs"
@@ -86,11 +104,23 @@ if __name__ == "__main__":
         ],
     )
 
-    scheduler = Scheduler()
+    shutdown_handler = Shutdown()
+
+    scheduler = Scheduler(shutdown_handler=shutdown_handler)
 
     runtime_manager = RuntimeManager(workspace=workspace)
 
     config = Config(workspace=workspace)
+
+    port_manager = PortManager(
+        driver_settings=config.driver,
+        scheduler=scheduler,
+        shutdown_handler=shutdown_handler,
+    )
+    if config.driver.allow_upnp_forwarding:
+        port_manager.enable_periodic_upnp_refresh(timedelta(minutes=5))
+
+    port_interface = PortInterface(port_manager=port_manager)
 
     database = create_database(file_path=config.database.file_path)
     db_initialize(database=database)
@@ -106,12 +136,14 @@ if __name__ == "__main__":
         scheduler=scheduler,
         qs_version=QS_VERSION,
         audit_manager=audit_manager,
+        port_interface=port_interface,
     ).load_all()
 
     instance_manager = InstanceManager(
         catalog=catalog,
         workspace=workspace,
         repository=PeeweeInstanceManager(),
+        shutdown_handler=shutdown_handler,
     )
 
     search_engine = Search(catalog=catalog, instance_manager=instance_manager)
@@ -122,6 +154,7 @@ if __name__ == "__main__":
         config=config.web,
         instance_manager=instance_manager,
         token_manager=websocket_token_manager,
+        shutdown_handler=shutdown_handler,
     )
 
     Thread(
@@ -145,9 +178,15 @@ if __name__ == "__main__":
         token_manager=websocket_token_manager,
         audit_manager=audit_manager,
     )
-    app.run(
+
+    flask_server = FlaskServer(
+        app=app,
         host=config.web.website_host,
         port=config.web.website_port,
         debug=config.web.website_debug,
-        use_reloader=False,
+        shutdown_handler=shutdown_handler,
     )
+    flask_server.start()
+
+    while not shutdown_handler.shutdown_event.is_set():
+        time.sleep(1)

@@ -14,6 +14,8 @@ from datetime import datetime, timedelta
 from itertools import count
 from typing import Callable, Any
 
+from QuickServe.Driver.shutdown import Shutdown
+
 logger = logging.getLogger(__name__)
 
 
@@ -51,11 +53,14 @@ class Scheduler:
 
     running: bool
 
-    def __init__(self):
+    def __init__(self, shutdown_handler: "Shutdown | None" = None):
         self._jobs = list()
         self._recurring_jobs = list()
         self.running = True
         self._jobs_changed = threading.Condition()
+
+        if shutdown_handler:
+            shutdown_handler.register_callback(func=self.stop)
 
         self._sequence = count()
 
@@ -240,3 +245,6 @@ class Scheduler:
                 target=self._handle_job, args=(job,), daemon=job.daemon
             )
             thread.start()
+
+    def stop(self):
+        self.running = False

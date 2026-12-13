@@ -114,7 +114,6 @@ class TestSimpleBackup(unittest.TestCase):
                 root_dir="server",
                 backup_dir="backups",
                 ignored_paths=["eula.txt", "logs/*", "world/session.lock"],
-
             ),
             audit_manager=MagicMock(),
             **kwargs,

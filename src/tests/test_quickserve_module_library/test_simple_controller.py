@@ -83,13 +83,13 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
 
         mock_user = MagicMock()
         result = self.manager.on_message(
-            self._message("start"),
-            self.instance,
-            mock_user
+            self._message("start"), self.instance, mock_user
         )
 
         self.assertTrue(result)
-        self.manager._on_start.assert_called_once_with(instance=self.instance, user=mock_user)
+        self.manager._on_start.assert_called_once_with(
+            instance=self.instance, user=mock_user
+        )
 
     def test_on_message_stop(self):
         """
@@ -101,13 +101,13 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
 
         mock_user = MagicMock()
         result = self.manager.on_message(
-            self._message("stop"),
-            self.instance,
-            mock_user
+            self._message("stop"), self.instance, mock_user
         )
 
         self.assertTrue(result)
-        self.manager._on_stop.assert_called_once_with(instance=self.instance, user=mock_user)
+        self.manager._on_stop.assert_called_once_with(
+            instance=self.instance, user=mock_user
+        )
 
     def test_on_message_command(self):
         """
@@ -119,16 +119,12 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
 
         mock_user = MagicMock()
         result = self.manager.on_message(
-            self._message("command", raw="quickserve command"),
-            self.instance,
-            mock_user
+            self._message("command", raw="quickserve command"), self.instance, mock_user
         )
 
         self.assertTrue(result)
         self.manager._on_command.assert_called_once_with(
-            instance=self.instance,
-            command="quickserve command",
-            user=mock_user
+            instance=self.instance, command="quickserve command", user=mock_user
         )
 
     def test_on_message_ignores_dead_process(self):
@@ -140,9 +136,7 @@ class TestSimpleControllerProcessManager(unittest.TestCase):
         self.manager._on_stop = MagicMock()
 
         result = self.manager.on_message(
-            self._message("stop"),
-            self.instance,
-            MagicMock()
+            self._message("stop"), self.instance, MagicMock()
         )
 
         self.assertTrue(result)

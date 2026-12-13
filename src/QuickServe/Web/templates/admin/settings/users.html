@@ -1,5 +1,7 @@
 {% extends "core/core.html" %}
-{% block title %}User Management{% endblock title %}
+{% block title %}
+    User Management
+{% endblock title %}
 {% block head %}
     <link rel="stylesheet"
           href="{{ url_for('static', filename="core/user-management.css") }}">
@@ -25,9 +27,7 @@
                             <td>
                                 <button onclick='onChangePassword(this, {{ user.username | tojson }})'
                                         class="change-password">Change Password</button>
-                                <button onclick='setPopup("Delete User (This cannot be undone!)", [minButton("Cancel", () => {}), deleteButton("Delete", () => {
-                                    onDeleteUser(this, {{ user.username | tojson }})
-                                })])'
+                                <button onclick='setPopup("Delete User (This cannot be undone!)", [minButton("Cancel", () => {}), deleteButton("Delete", () => { onDeleteUser(this, {{ user.username | tojson }}) })])'
                                         class="delete-user">Delete</button>
                             </td>
                         </tr>
@@ -36,7 +36,9 @@
             </table>
         </div>
         <div class="hero audit-logs-link">
-            <h2><a class="unstyled-anchor" href="{{ url_for('admin.audit') }}">Audit Logs</a></h2>
+            <h2>
+                <a class="unstyled-anchor" href="{{ url_for("admin.audit") }}">Audit Logs</a>
+            </h2>
         </div>
     </div>
     <script>

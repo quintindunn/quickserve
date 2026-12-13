@@ -5,6 +5,8 @@ Author: Quintin Dunn
 Date: 10/06/2026
 """
 
+import logging
+
 from flask import Blueprint, request, current_app, render_template, jsonify
 from flask.typing import ResponseReturnValue
 from flask_login import current_user
@@ -12,11 +14,19 @@ from werkzeug.security import generate_password_hash
 
 from QuickServe.Application.instances import InstanceManager
 from QuickServe.Common.search import Search
+from QuickServe.Database.instances import InstanceModel
 from QuickServe.Database.users import UserModel
 from QuickServe.FileSystem.plugins import ModuleCatalog
-from QuickServeModuleLibrary.audit import AuditUserDelete, AuditUserPasswordChange
+from QuickServeModuleLibrary.audit import (
+    AuditUserDelete,
+    AuditUserPasswordChange,
+    AuditPortForwarding,
+)
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
+
+
+logger = logging.getLogger(__name__)
 
 
 @api.route("/search")
@@ -61,7 +71,9 @@ def delete_user() -> ResponseReturnValue:
     if target is None or row is None:
         return jsonify({"success": False, "error": "bad request"}), 400
 
-    AuditUserDelete(current_app.extensions["quickserve.audit_manager"]).log(row.username)
+    AuditUserDelete(current_app.extensions["quickserve.audit_manager"]).log(
+        row.username
+    )
 
     UserModel.delete_by_id(row.id)
     return jsonify({"success": True}), 200
@@ -104,3 +116,42 @@ def change_password() -> ResponseReturnValue:
     row.save()
 
     return jsonify({"success": True}), 200
+
+
+@api.route("/<uuid>/toggleUpnp", methods=["POST"])
+def instance_set_upnp(uuid: str) -> ResponseReturnValue:
+    instance_model = (
+        InstanceModel.select().where(InstanceModel.instance_uuid == uuid).first()
+    )
+    new_state = bool(request.json.get("upnp_enabled", False))
+    changed = new_state != instance_model.upnp_forwarding
+
+    if not changed:
+        return jsonify({"success": False, "error": "State didn't change"})
+
+    instance_model.upnp_forwarding = new_state
+    instance_model.save()
+
+    instance_manager: "InstanceManager" = current_app.extensions[
+        "quickserve.instance_manager"
+    ]
+    catalog: "ModuleCatalog" = current_app.extensions["quickserve.catalog"]
+
+    base_instance = instance_manager.from_uuid(uuid)
+    module = catalog.get(base_instance.module_name)
+    assert module
+
+    logger.info("Toggling UPnP forwarding to %s for %s", new_state, uuid)
+    AuditPortForwarding(current_app.extensions["quickserve.audit_manager"]).log(
+        instance=base_instance, module=module.module, is_on=new_state
+    )
+
+    if hasattr(module, "module") and hasattr(
+        module.module, "QS_INTERNAL_ON_UPNP_STATE_CHANGE"
+    ):
+        logger.info("Calling UPnP state change callback on %s", uuid)
+        module.module.QS_INTERNAL_ON_UPNP_STATE_CHANGE(
+            current_app.extensions["quickserve.instance_manager"].from_uuid(uuid)
+        )
+
+    return jsonify({"success": True})

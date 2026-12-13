@@ -7,10 +7,9 @@ Date: 09/27/2026
 
 import os
 import typing
-from pathlib import Path
 from typing import Callable
 
-from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+from QuickServe.Driver.networking.websockets.token_manager import WebsocketTokenManager
 from QuickServe.Web.module_common.factories.link import link_builder
 from QuickServe.Web.module_common.factories.action import action_builder
 from QuickServe.Web.module_common.factories.resource import resource_builder
@@ -20,7 +19,7 @@ from QuickServe.Web.module_common.factories.simple_controller import (
 from QuickServe.Web.module_common.factories.simple_fs import simple_filesystem_builder
 
 if typing.TYPE_CHECKING:
-    from QuickServe.Driver.networking.websocket import WebsocketServer
+    from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
     from QuickServe.FileSystem.config import Config
 
 

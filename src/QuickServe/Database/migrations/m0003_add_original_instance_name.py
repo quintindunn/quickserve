@@ -7,7 +7,7 @@ logger = logging.getLogger(__name__)
 
 
 def run(database):
-    logger.info("Running migration 0002")
+    logger.info("Running migration 0003")
 
     migrator = SqliteMigrator(database)
 
@@ -20,9 +20,7 @@ def run(database):
             )
         )
 
-        database.execute_sql(
-            """
+        database.execute_sql("""
             UPDATE instancemodel
             SET original_instance_name = instance_name
-            """
-        )
+            """)

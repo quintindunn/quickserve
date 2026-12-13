@@ -1,7 +1,5 @@
 {% extends "core/module.html" %}
-{% block modulehead %}
-    <link rel="stylesheet" href="{{ resource(filename='create.css') }}">
-{% endblock %}
+{% block modulehead %}<link rel="stylesheet" href="{{ resource(filename='create.css') }}">{% endblock %}
 {% block modulebody %}
     <div class="create">
         <h2 class="create-heading">Minecraft Vanilla Server Generator</h2>
@@ -27,8 +25,10 @@
                                 data-is-release="{{ version.is_release | lower }}">{{ version.id }}</option>
                     {% endfor %}
                 </select>
-                <p class="omni-archive-credit">Minecraft Server versions ≤ 1.2.4 supplied by <a href="https://omniarchive.net/"
-    class="unstyled-anchor omni-archive-link">OmniArchive</a></p>
+                <p class="omni-archive-credit">
+                    Minecraft Server versions ≤ 1.2.4 supplied by <a href="https://omniarchive.net/"
+    class="unstyled-anchor omni-archive-link">OmniArchive</a>
+                </p>
             </label>
             <label for="eula">
                 <input type="checkbox" id="eula" name="eula" required>

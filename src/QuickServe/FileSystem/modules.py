@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from types import ModuleType
 
 from QuickServe.Audit.audit import AuditManager
+from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 from QuickServe.Scheduler.scheduler import Scheduler
 from QuickServe.contracts import Module
 from QuickServe.FileSystem.exceptions import (
@@ -48,6 +49,7 @@ class BaseModule:
         scheduler: "Scheduler",
         qs_version: str,
         audit_manager: "AuditManager",
+        port_interface: "PortInterface",
         **kwargs,
     ):
         self.path = Path(module_path)
@@ -57,6 +59,7 @@ class BaseModule:
         self.scheduler = scheduler
         self.qs_version_real = qs_version
         self.audit_manager = audit_manager
+        self.port_interface = port_interface
 
         self._remove_attr_on_load = None
         if "remove_attr_on_load" in kwargs:
@@ -104,6 +107,7 @@ class BaseModule:
             module=self,
             runtime_manager=self.runtime_manager,
             audit_manager=self.audit_manager,
+            port_interface=self.port_interface,
         )
 
         if isinstance(self._remove_attr_on_load, str):

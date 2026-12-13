@@ -34,6 +34,8 @@ class ManagedProcess:
     root_dir: Path | None
     base_module: "BaseModule"
     custom_stop_command: str | None
+    on_start: Callable | None
+    on_stop: Callable | None
 
     def __init__(
         self,
@@ -42,6 +44,8 @@ class ManagedProcess:
         root_dir: Path | None = None,
         history_buffer_flush_interval: int = 20,
         custom_stop_command: str | None = None,
+        on_start: Callable | None = None,
+        on_stop: Callable | None = None,
     ):
         self.command = command
         self.base_module = base_module
@@ -55,6 +59,8 @@ class ManagedProcess:
         self.history_buffer_flush_interval: int = history_buffer_flush_interval
         self.custom_stop_command = custom_stop_command
         self.config: "Config" = base_module.config
+        self.on_start = on_start
+        self.on_stop = on_stop
 
     def get_stdout_callbacks(self) -> list[Callable[[bytes], None]]:
         """
@@ -220,6 +226,8 @@ class ManagedProcess:
         )
         Thread(target=self._handle_stdout, daemon=True).start()
         Thread(target=self._handle_stderr, daemon=True).start()
+        if self.on_start:
+            self.on_start()
 
     def _handle_stdout(self) -> None:
         """
@@ -260,6 +268,13 @@ class ManagedProcess:
         assert self.proc is not None
         return self.proc.pid
 
+    @staticmethod
+    def call_on_stop(proc: Popen, func: Callable):
+        try:
+            proc.wait(timeout=60 * 60)
+        finally:
+            func()
+
     def terminate(self) -> None:
         """
         Sends a SIGTERM signal to the process.
@@ -274,6 +289,10 @@ class ManagedProcess:
             self.write(stop_command.encode())
         else:
             os.kill(self.pid, signal.SIGTERM)
+
+        if self.on_stop:
+            Thread(target=self.call_on_stop, args=(self.proc, self.on_stop)).start()
+            self.on_stop()
 
     def kill(self) -> None:
         """

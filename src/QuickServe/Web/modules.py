@@ -9,7 +9,6 @@ import base64
 import logging
 import os.path
 import shutil
-from functools import lru_cache
 
 from flask import (
     Blueprint,
@@ -25,7 +24,7 @@ from werkzeug.utils import secure_filename
 
 from QuickServe.Common.search import Search
 from QuickServe.Database.instances import InstanceModel
-from QuickServe.Driver.networking.websocket import WebsocketServer
+from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
 from QuickServe.Driver.instance.base_instance import BaseInstance
 from QuickServe.FileSystem.plugins import ModuleCatalog
 from QuickServe.contracts import Module
@@ -112,6 +111,9 @@ def _render_module_page(
         "websocket_host": websocket_server.host,
         "websocket_port": websocket_server.port,
         "page_name": page,
+        "upnp_supported": current_app.extensions[
+            "quickserve.driver_config"
+        ].allow_upnp_forwarding,
     }
 
     if hasattr(module, "AUTHORS"):
@@ -126,6 +128,12 @@ def _render_module_page(
     page = module.QS_INTERNAL_REGISTERED_PAGES[page]
     if "instance_uuid" in context:
         ctx["isInstance"] = True
+        instance = (
+            InstanceModel.select()
+            .where(InstanceModel.instance_uuid == context["instance_uuid"])
+            .first()
+        )
+        ctx["instance_upnp_enabled"] = instance.upnp_forwarding
 
         def build_callback():
             def callback(message: str):
