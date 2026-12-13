@@ -7,6 +7,7 @@ Date: 12/12/2026
 
 import logging
 from datetime import timedelta
+from threading import Thread
 from typing import Literal
 
 from QuickServe.Driver.networking.upnp.upnp import (
@@ -45,17 +46,23 @@ class PortManager:
         protocol: Literal["TCP", "UDP"],
         description: str,
         blocking: bool = False,
-    ) -> "UPnPMapping":
+    ) -> "UPnPMapping | None":
         """
         Adds a port forwarding mapping.
         :param port: The port to forward.
         :param protocol: The protocol to forward.
         :param description: The description of the UPnP forwarding.
         :param blocking: Whether this function should spawn a new thread to add a mapping.
-        :return: The UPnPMapping object.
+        :return: The UPnPMapping object if the request is blocking, else None.
         """
-        if not blocking:  # TODO: Implement the blocking parameter
-            logger.warning("The blocking parameter is currently not implemented!")
+        if not blocking:
+            Thread(target=self.add_mapping, kwargs={
+                "port": port,
+                "protocol": protocol,
+                "description": description,
+                "blocking": True
+            }).start()
+            return None
 
         if protocol not in ("TCP", "UDP"):
             raise InvalidProtocolError(f"Protocol {protocol} is not a valid protocol!")
@@ -81,8 +88,13 @@ class PortManager:
         :param blocking: Whether this function should spawn a new thread to remove a mapping.
         :return: None
         """
-        if not blocking:  # TODO: Implement the blocking parameter
-            logger.warning("The blocking parameter is currently not implemented!")
+        if not blocking:
+            Thread(target=self.delete_mappings, kwargs={
+                "port": port,
+                "protocol": protocol,
+                "blocking": True
+            }).start()
+            return None
 
         self._upnp_client.remove_mapping(
             UPnPMapping(
@@ -94,6 +106,7 @@ class PortManager:
                 description="",
             )
         )
+        return None
 
     def get_mappings(self, refresh: bool = False) -> list[UPnPMapping]:
         """
@@ -118,7 +131,7 @@ class PortManager:
             protocol=protocol,
         )
 
-    def enable_periodic_refresh(self, interval: timedelta | None = None) -> None:
+    def enable_periodic_upnp_refresh(self, interval: timedelta | None = None) -> None:
         """
         Enables periodic refreshes of the UPnPClient's mappings
         :param interval: The interval for how often to refresh the mappings.

@@ -117,7 +117,8 @@ if __name__ == "__main__":
         scheduler=scheduler,
         shutdown_handler=shutdown_handler,
     )
-    port_manager.enable_periodic_refresh(timedelta(minutes=5))
+    if config.driver.allow_upnp_forwarding:
+        port_manager.enable_periodic_upnp_refresh(timedelta(minutes=5))
 
     port_interface = PortInterface(port_manager=port_manager)
 
