@@ -16,7 +16,7 @@ import asyncio
 
 from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 
-QS_VERSION = "0.2.0"
+QS_VERSION = "0.3.0"
 
 
 def start_websocket(ws_server):
