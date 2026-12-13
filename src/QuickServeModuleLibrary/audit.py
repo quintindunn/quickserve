@@ -417,3 +417,19 @@ class AuditUserDelete(AuditInterface):
                 message=f"Deleted user `{username}`",
             )
         )
+
+
+class AuditPortForwarding(AuditInterface):
+    def __init__(self, audit_manager: "AuditManager"):
+        super().__init__("QuickServer Port Forwarding", audit_manager=audit_manager)
+
+    def log(self, instance: "BaseInstance", module: "Module", is_on: bool):
+        self.submit(
+            self.build_log(
+                log_type=LogTypes.USER,
+                module=module,
+                user_model=current_user,
+                instance=instance,
+                message=f"Turned port forwarding {'on' if is_on else 'off'} for {instance.uuid}`",
+            )
+        )

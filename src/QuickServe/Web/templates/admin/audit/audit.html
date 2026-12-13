@@ -1,5 +1,7 @@
 {% extends "core/core.html" %}
-{% block title %}Audit Logs | QuickServe{% endblock title %}
+{% block title %}
+    Audit Logs | QuickServe
+{% endblock title %}
 {% block head %}
     <link rel="stylesheet"
           href="{{ url_for('static', filename='core/audit.css') }}">
@@ -26,10 +28,18 @@
                         <tr>
                             <td class="td-overflow">{{ log.date }}</td>
                             <td class="td-overflow">{{ log.interface_name }}</td>
-                            <td class="td-overflow">{% if log.instance_uuid %}{{ log.instance_uuid }}{% endif %}</td>
-                            <td class="td-overflow">{% if log.module_name %}{{ log.module_name }}{% endif %}</td>
-                            <td class="td-overflow">{% if log.user %}{{ log.user.username }}{% endif %}</td>
-                            <td class="td-overflow">{% if log.message %}{{ log.message }}{% endif %}</td>
+                            <td class="td-overflow">
+                                {% if log.instance_uuid %}{{ log.instance_uuid }}{% endif %}
+                            </td>
+                            <td class="td-overflow">
+                                {% if log.module_name %}{{ log.module_name }}{% endif %}
+                            </td>
+                            <td class="td-overflow">
+                                {% if log.user %}{{ log.user.username }}{% endif %}
+                            </td>
+                            <td class="td-overflow">
+                                {% if log.message %}{{ log.message }}{% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

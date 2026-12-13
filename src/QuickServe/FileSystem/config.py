@@ -46,6 +46,8 @@ class WebModel(ConfigModel):
 class DriverModel(ConfigModel):
     """Configuration model for the driver."""
 
+    allow_upnp_forwarding: bool = True
+
 
 class DatabaseModel(ConfigModel):
     """Configuration model for the database."""

@@ -1,6 +1,6 @@
 """
-Networking (as of 09/17/2026 it's only related to websockets) for QuickServe.
+Networking for QuickServe.
 
 Author: Quintin Dunn
-Date: 09/17/2026
+Date: 12/12/2026
 """

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from uuid import UUID
 from pathlib import Path
 
+from QuickServe.Database.instances import InstanceModel
 from QuickServe.Driver.utils import sanitize_filename
 
 from typing import TYPE_CHECKING
@@ -37,3 +38,12 @@ class BaseInstance:
             f"{self.uuid.hex[:16]}-{self.original_instance_name}"
         )
         return self.workspace.ensure_directory(f"instances/{dir_name}")
+
+    @property
+    def upnp_enabled(self) -> bool:
+        model = (
+            InstanceModel.select()
+            .where(InstanceModel.instance_uuid == self.uuid)
+            .first()
+        )
+        return model.upnp_forwarding

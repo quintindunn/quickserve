@@ -7,7 +7,7 @@ logger = logging.getLogger(__name__)
 
 
 def run(database):
-    logger.info("Running migration 0002")
+    logger.info("Running migration 0003")
 
     migrator = SqliteMigrator(database)
 

@@ -1,7 +1,5 @@
 {% extends "core/core.html" %}
-{% block title %}
-    QuickServe - Login
-{% endblock %}
+{% block title %}QuickServe - Login{% endblock %}
 {% block head %}{% endblock %}
 {% block content %}
     <form class="qs-form" method="post" action="{{ url_for("home.login") }}">
@@ -30,6 +28,10 @@
         <label>
             <button type="submit" id="submit" name="submit" value="Submit">Sign In</button>
         </label>
-        {% if not context.has_users %}<p><a href="{{ url_for("home.create_account") }}">Create an account</a></p>{% endif %}
+        {% if not context.has_users %}
+            <p>
+                <a href="{{ url_for("home.create_account") }}">Create an account</a>
+            </p>
+        {% endif %}
     </form>
 {% endblock %}

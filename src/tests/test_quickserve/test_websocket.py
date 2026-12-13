@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID as UUIDType
 
-from QuickServe.Driver.networking import websocket
+from QuickServe.Driver.networking.websockets import websocket
 
 UUID = "b92cea29-b309-401e-a878-161ada76f2f4"
 
