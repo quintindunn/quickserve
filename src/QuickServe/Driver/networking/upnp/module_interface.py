@@ -68,6 +68,10 @@ class PortInterface:
         :return: True if QuickServe can allocate the port for the instance, else False.
         """
 
+        if port not in instance.base_module.module.get_ports(instance=instance):
+            logger.debug("Module %s requested port %d, but the module's get_ports method doesn't contain %d.", instance.module_name, port, port)
+            return False
+
         if protocol is None:
             if not self.request_port(
                 instance=instance,

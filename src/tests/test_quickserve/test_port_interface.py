@@ -29,6 +29,11 @@ class TestPortInterface(unittest.TestCase):
 
         self.instance = MagicMock()
         self.instance.uuid = UUID("12345678-1234-5678-1234-567812345678")
+        self.instance.base_module.module.get_ports.return_value = [
+            25565,
+            25566,
+            25567,
+        ]
 
     def test_initialization(self):
         """
@@ -37,6 +42,21 @@ class TestPortInterface(unittest.TestCase):
 
         self.assertEqual(self.port_interface._port_owners_tcp, {})
         self.assertEqual(self.port_interface._port_owners_udp, {})
+
+    def test_request_port_not_allowed_by_module(self):
+        """
+        Tests that an instance cannot request a port not provided by its module.
+        """
+        result = self.port_interface.request_port(
+            instance=self.instance,
+            port=25568,
+            description="Minecraft",
+            protocol="TCP",
+        )
+
+        self.assertFalse(result)
+        self.port_manager.check_if_port_is_mapped.assert_not_called()
+        self.port_manager.add_mapping.assert_not_called()
 
     def test_check_if_port_is_mapped(self):
         """
@@ -172,6 +192,9 @@ class TestPortInterface(unittest.TestCase):
 
         other_instance = MagicMock()
         other_instance.uuid = UUID("87654321-4321-8765-4321-876543218765")
+        other_instance.base_module.module.get_ports.return_value = [
+            25566,
+        ]
 
         self.port_interface.request_port(
             instance=self.instance,
