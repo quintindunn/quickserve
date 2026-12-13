@@ -102,7 +102,12 @@ class UPnPClient:
         shutdown_handler.register_callback(self._clear_mappings)
 
     @requires_upnp
-    def _select_igd(self):
+    def _select_igd(self) -> None:
+        """
+        Selects the internet gateway device for UPnP.
+        :return:
+        """
+
         logger.debug("Finding internet gateway device...")
         devices = self.client.discover()
         if devices == 0:
@@ -125,7 +130,7 @@ class UPnPClient:
         self._mappings = self.get_mappings(refresh=True)
 
     @requires_upnp
-    def _clear_mappings(self):
+    def _clear_mappings(self) -> None:
         """
         Clears all UPnP mappings associated with QuickServe.
         :return: None
@@ -145,6 +150,7 @@ class UPnPClient:
     def get_mappings(self, refresh: bool = False) -> list[UPnPMapping]:
         """
         Gets all current mappings.
+        :param refresh: Whether to re-request the mappings from the router, or use the cached mappings.
         :return: List of UPnPMapping objects from the IGD which have the correct description prefix.
         """
 

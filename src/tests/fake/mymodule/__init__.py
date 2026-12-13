@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
 
-
 if TYPE_CHECKING:
     from QuickServe.Audit.audit import AuditManager
     from QuickServe.FileSystem.modules import BaseModule
@@ -44,7 +43,7 @@ class Module:
         module: "BaseModule",
         runtime_manager: "RuntimeManager",
         audit_manager: "AuditManager",
-        port_interface: "PortInterface"
+        port_interface: "PortInterface",
     ):
         self.module = module
         self.runtime_manager = runtime_manager

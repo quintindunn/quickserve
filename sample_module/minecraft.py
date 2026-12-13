@@ -172,20 +172,15 @@ class Module:
     def set_forwarding_rules(self, instance: "BaseInstance"):
         logger.info("Updating forwarding rules")
         proc = self.simple_controller_process_manager.get_process(instance)
-
-        if instance.upnp_enabled:
+        if instance.upnp_enabled and proc and proc.is_alive():
             for port in self.get_ports(instance=instance):
-                if proc and proc.is_alive():
-                    self.port_interface.request_port(
-                        instance=instance,
-                        port=port,
-                        description=f"Instance {instance.uuid}",
-                    )
-                else:
-                    self.port_interface.free_port(instance=instance, port=port)
+                self.port_interface.request_port(
+                    instance=instance,
+                    port=port,
+                    description=f"Instance {instance.uuid}",
+                )
         else:
-            for port in self.get_ports(instance=instance):
-                self.port_interface.free_port(instance=instance, port=port)
+            self.port_interface.free_instance(instance=instance)
 
     @page(page_name="about")
     def about(self, *_, **__) -> str:
