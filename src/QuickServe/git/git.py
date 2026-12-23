@@ -20,9 +20,9 @@ class GitContext:
             if make_if_not_exist:
                 new_dir.mkdir(exist_ok=True)
             else:
-                raise FileNotFoundError(f"Path \"{new_dir.resolve()}\" doesn't exist!")
+                raise NotADirectoryError(f"Path \"{new_dir.resolve()}\" doesn't exist!")
         elif new_dir.is_file():
-            raise FileExistsError(f"Path \"{new_dir.resolve()}\" is a file.")
+            raise NotADirectoryError(f"Path \"{new_dir.resolve()}\" is a file.")
 
         self._cwd = new_dir
 

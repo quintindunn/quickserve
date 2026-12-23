@@ -7,8 +7,11 @@ Author: Quintin Dunn
 Date: 12/23/2026
 """
 import uuid
+from pathlib import Path
 
 from QuickServe.FileSystem.path_resolver import Workspace
+from QuickServe.Marketplace.exceptions import InvalidQuickserveModule
+from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 from QuickServe.git import GitContext
 
 class Marketplace:
@@ -22,7 +25,8 @@ class Marketplace:
         :return: None
         """
 
-        await self._clone_module(module_name=module_name)
+        working_dir = await self._clone_module(module_name=module_name)
+        await self._hash_module(working_dir)
 
     async def _get_module_repo_from_name(self, module_name: str):
         return "https://github.com/quintindunn/MinecraftSpigotQuickServe.git"  # TODO: Replace with URL from manifest.
@@ -36,3 +40,23 @@ class Marketplace:
         tmp_name = uuid.uuid4().hex
 
         await git.clone(repository_url=repo_url, output_name=tmp_name)
+        repo_folder = working_dir / tmp_name
+
+        if not repo_folder.exists():
+            raise FileNotFoundError(f"Failed to clone {module_name} to {repo_folder}. I'm not sure how this happened.")
+
+        return repo_folder
+
+    async def _hash_module(self, root_dir: str | Path):
+        if isinstance(root_dir, str):
+            root_dir = Path(root_dir)
+
+        toml_path = root_dir / "quickservemodule.toml"
+
+        if not toml_path.exists():
+            raise InvalidQuickserveModule("Module is missing \"quickservemodule.toml\"")
+
+        toml = QuickServeModuleTOML(toml_path)
+        toml.load_and_validate()
+
+        module_root = root_dir / toml.module_root
