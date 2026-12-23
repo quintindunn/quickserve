@@ -7,6 +7,7 @@ Author: Quintin Dunn
 Date: 12/23/2026
 """
 import hashlib
+import shutil
 import uuid
 from pathlib import Path
 from typing import Literal
@@ -17,6 +18,8 @@ from QuickServe.FileSystem.path_resolver import Workspace
 from QuickServe.Marketplace.exceptions import InvalidQuickserveModule, ModuleHasSymLink, InvalidManifestException, \
     HashMisMatchException
 from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
+from QuickServe.Marketplace.vendoring import vendor_module
+
 from QuickServe.git import GitContext
 
 class Manifest:
@@ -78,6 +81,8 @@ class Marketplace:
         git = GitContext(cwd=working_dir)
         await git.checkout(commit)
         await self._check_hash(working_dir, module_name=module_name)
+        module_root = await vendor_module(working_dir=working_dir, module_name=module_name)
+        await self._move_to_requirements(module_root=module_root, module_name=module_name)
 
     async def _get_context_from_name(self, module_name: str):
         repo = await self._get_module_repo_from_name(module_name=module_name)
@@ -167,3 +172,14 @@ class Marketplace:
 
         if observed_hash != expected_hash:
             raise HashMisMatchException(f"Module hash {observed_hash} != expected hash {expected_hash} ({observed_hash} != {expected_hash}")
+
+    async def _move_to_requirements(self, module_root: str | Path, module_name: str):
+        if isinstance(module_root, str):
+            module_root = Path(module_root)
+
+        dst = self.workspace.get_path("modules") / module_name
+
+        if dst.exists():
+            raise FileExistsError(f"There's already a module at {dst.absolute()}!")
+
+        shutil.move(module_root, dst)

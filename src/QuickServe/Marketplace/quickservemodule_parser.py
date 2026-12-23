@@ -30,7 +30,7 @@ class QuickServeModuleTOML:
 
     def load(self):
         logger.debug("Validating file path")
-        if not self.file_path.exists() or not self.file_path.is_file():
+        if not self.file_path.exists() or not self.file_path.is_file(follow_symlinks=False):
             raise FileNotFoundError(f"No file found at \"{self.file_path.absolute()}\"")
 
         logger.debug("Loading TOML file.")
@@ -62,6 +62,8 @@ class QuickServeModuleTOML:
 
         ## module.root
         logger.debug("Validating module.root")
+
+        # TODO: Validate no path traversal abuse.
         _rule_must_have_key(obj=module, key="root", path="module.root")
         module_root = module["root"]
         _rule_must_be_type(module_root, str, "module.root")
