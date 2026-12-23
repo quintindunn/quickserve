@@ -26,6 +26,7 @@ from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 
 logger = logging.getLogger(__name__)
 
+
 async def vendor_module(working_dir: str | Path, module_name: str):
     if isinstance(working_dir, str):
         working_dir = Path(working_dir)
@@ -92,7 +93,9 @@ def initialize_quickserve_importer(workspace: "Workspace"):
 
             logger.debug(
                 "Loading vendored package %s from %s as %s",
-                name, package_path, unique_name
+                name,
+                package_path,
+                unique_name,
             )
 
             spec = importlib.util.spec_from_file_location(
@@ -113,9 +116,7 @@ def initialize_quickserve_importer(workspace: "Workspace"):
             except BaseException:
                 sys.modules.pop(unique_name, None)
                 logger.debug(
-                    "Failed to load vendored package %s",
-                    unique_name,
-                    exc_info=True
+                    "Failed to load vendored package %s", unique_name, exc_info=True
                 )
                 raise
 
@@ -154,11 +155,13 @@ def initialize_quickserve_importer(workspace: "Workspace"):
         original_package_name = "".join(module_name.split())
 
         if root_name == original_package_name:
-            rewritten_name = module_name + name[len(root_name):]
+            rewritten_name = module_name + name[len(root_name) :]
 
             logger.debug(
                 "Redirecting module import %s -> %s (%s)",
-                name, rewritten_name, module_name
+                name,
+                rewritten_name,
+                module_name,
             )
 
             return original_import(rewritten_name, globals, locals, fromlist, 0)
@@ -169,18 +172,21 @@ def initialize_quickserve_importer(workspace: "Workspace"):
         if not (package_path / "__init__.py").is_file():
             logger.debug(
                 "No vendored package found for %s in %s, using default importer",
-                root_name, module_name
+                root_name,
+                module_name,
             )
 
             return original_import(name, globals, locals, fromlist, level)
 
         unique_name = load_vendored_package(root_name, package_path)
 
-        rewritten_name = unique_name + name[len(root_name):]
+        rewritten_name = unique_name + name[len(root_name) :]
 
         logger.debug(
             "Redirecting vendored import %s -> %s (%s)",
-            name, rewritten_name, module_name
+            name,
+            rewritten_name,
+            module_name,
         )
 
         return original_import(rewritten_name, globals, locals, fromlist, 0)
