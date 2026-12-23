@@ -15,6 +15,7 @@ import time
 import asyncio
 
 from QuickServe.Driver.networking.upnp.module_interface import PortInterface
+from QuickServe.Marketplace import Marketplace
 
 QS_VERSION = "0.3.0"
 
@@ -64,17 +65,22 @@ if __name__ == "__main__":
     from QuickServe.Web.server import FlaskServer
 
     logging.getLogger("websockets.server").setLevel(logging.ERROR)
-    logging.getLogger(
-        "QuickServe.Driver.networking.websockets.websocket_handlers"
-    ).setLevel(logging.INFO)
-    logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(
-        logging.INFO
-    )
-    logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(
-        logging.INFO
-    )
+    # logging.getLogger(
+    #     "QuickServe.Driver.networking.websockets.websocket_handlers"
+    # ).setLevel(logging.INFO)
+    # logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(
+    #     logging.INFO
+    # )
+    # logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(
+    #     logging.INFO
+    # )
 
     workspace = Workspace()
+
+    marketplace = Marketplace(workspace=workspace)
+    asyncio.run(marketplace.install_module("minecraft-spigot"))
+
+    exit()
     log_folder = workspace.root / "logs"
 
     log_folder.mkdir(exist_ok=True)
