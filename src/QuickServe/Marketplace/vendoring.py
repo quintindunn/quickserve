@@ -7,16 +7,22 @@ if two modules had conflicting requirements, then it wouldn't be possible to hav
 Author: Quintin Dunn
 Date: 12/23/2026
 """
-
+import builtins
+import hashlib
+import importlib
 import sys
+import threading
 from pathlib import Path
 
 from QuickServe.Common.asyncio_utils import async_run_command
+from QuickServe.FileSystem.path_resolver import Workspace
 from QuickServe.Marketplace.exceptions import (
     InvalidQuickserveModule,
     VendoringFailedException,
 )
 from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
+
+original_import = builtins.__import__
 
 
 async def vendor_module(working_dir: str | Path, module_name: str):
@@ -64,3 +70,105 @@ async def download_requirements(
         raise VendoringFailedException(
             f"Downloading requirements for {module_name} failed."
         )
+
+
+def initialize_quickserve_importer(workspace: "Workspace"):
+    modules_dir = Path(workspace.ensure_directory("modules")).resolve()
+    vendor_lock = threading.RLock()
+    package_aliases = {
+        "Minecraft Spigot": "MinecraftSpigot"
+    }
+
+    def load_vendored_package(name: str, package_path: Path):
+        package_path = package_path.resolve()
+
+        identifier = hashlib.sha256(
+            str(package_path).encode()
+        ).hexdigest()[:16]
+
+        unique_name = f"_quickserve_{identifier}_{name}"
+
+        with vendor_lock:
+            if unique_name in sys.modules:
+                return unique_name
+
+            spec = importlib.util.spec_from_file_location(
+                unique_name,
+                package_path / "__init__.py",
+                submodule_search_locations=[str(package_path)]
+            )
+
+            if spec is None or spec.loader is None:
+                raise ImportError(f"Unable to load {name}")
+
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[unique_name] = module
+
+            try:
+                spec.loader.exec_module(module)
+            except BaseException:
+                sys.modules.pop(unique_name, None)
+                raise
+
+        return unique_name
+
+    def import_hook(name, globals=None, locals=None, fromlist=(), level=0):
+        frame = sys._getframe(1)
+
+        caller_file = frame.f_code.co_filename
+
+        # Relative imports already are handled
+        if level != 0:
+            return original_import(name, globals, locals, fromlist, level)
+
+        # Sometimes they get imported with import lib, in this case there's not much to do, so assume it's going to
+        # work, duh.
+        if not isinstance(caller_file, str) or caller_file.startswith("<"):
+            return original_import(name, globals, locals, fromlist, level)
+
+        caller_path = Path(caller_file).resolve()
+
+        if not caller_path.is_relative_to(modules_dir):
+            return original_import(name, globals, locals, fromlist, level)
+
+        root_name = name.split(".")[0]
+
+        if root_name in sys.stdlib_module_names:
+            return original_import(name, globals, locals, fromlist, level)
+
+        relative_path = caller_path.relative_to(modules_dir)
+        module_name = relative_path.parts[0]
+        module_dir = modules_dir / module_name
+
+        original_package_name = package_aliases.get(module_name)
+
+        if root_name == original_package_name:
+            rewritten_name = module_name + name[len(root_name):]
+
+            return original_import(
+                rewritten_name,
+                globals,
+                locals,
+                fromlist,
+                0
+            )
+
+        vendor_dir = module_dir / "QS_VENDORING"
+        package_path = vendor_dir / root_name
+
+        if not (package_path / "__init__.py").is_file():
+            return original_import(name, globals, locals, fromlist, level)
+
+        unique_name = load_vendored_package(root_name, package_path)
+
+        rewritten_name = unique_name + name[len(root_name):]
+
+        return original_import(
+            rewritten_name,
+            globals,
+            locals,
+            fromlist,
+            0
+        )
+
+    builtins.__import__ = import_hook

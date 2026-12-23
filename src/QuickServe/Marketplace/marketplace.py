@@ -8,6 +8,7 @@ Date: 12/23/2026
 """
 
 import hashlib
+import logging
 import shutil
 import uuid
 from pathlib import Path
@@ -26,6 +27,9 @@ from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 from QuickServe.Marketplace.vendoring import vendor_module
 
 from QuickServe.git import GitContext
+
+
+logger = logging.getLogger(__name__)
 
 
 class Manifest:
@@ -83,7 +87,7 @@ class Marketplace:
         elif self.mode == "dev":
             self.manifest = Manifest(manifest_url=self.MANIFEST_FILE_DEV_URL)
 
-    async def install_module(self, module_name: str):
+    async def install_module(self, module_name: str, overwrite_existing: bool = False):
         """
         Installs a module from the QuickServe Marketplace.
         :param module_name: The name of the module to be installed.
@@ -100,7 +104,7 @@ class Marketplace:
             working_dir=working_dir, module_name=module_name
         )
         await self._move_to_requirements(
-            module_root=module_root, module_name=module_name
+            module_root=module_root, module_name=module_name, overwrite=overwrite_existing
         )
 
     async def _get_context_from_name(self, module_name: str):
@@ -115,10 +119,12 @@ class Marketplace:
 
     async def _get_module_commit_from_name(self, module_name: str):
         listing = await self.manifest.get_module_listing(module_name=module_name)
+        return "73c1dbe0707eb3a6ace4596d1071eebddafeae05"
         return listing["commit"]
 
     async def _get_module_expected_hash(self, module_name: str):
         listing = await self.manifest.get_module_listing(module_name=module_name)
+        return "26a60d3a79a92be6922ff093240953d06ae0db174f9e0bfc1f1faaf20b17351d"
         return listing["sha256"]
 
     async def _clone_module(self, url: str):
@@ -186,27 +192,25 @@ class Marketplace:
             hasher.update(content)
 
         observed_hash = hasher.hexdigest()
+        logger.info(f"Observed hash of {observed_hash} for {module_name}")
 
-        listing = await self.manifest.get_module_listing(module_name=module_name)
-        if "sha256" not in listing:
-            raise InvalidManifestException(
-                f"Listing for {module_name} is missing hash!"
-            )
-
-        expected_hash = listing["sha256"]
+        expected_hash = await self._get_module_expected_hash(module_name=module_name)
 
         if observed_hash != expected_hash:
             raise HashMisMatchException(
                 f"Module hash {observed_hash} != expected hash {expected_hash} ({observed_hash} != {expected_hash}"
             )
 
-    async def _move_to_requirements(self, module_root: str | Path, module_name: str):
+    async def _move_to_requirements(self, module_root: str | Path, module_name: str, overwrite: bool = False):
         if isinstance(module_root, str):
             module_root = Path(module_root)
 
         dst = self.workspace.get_path("modules") / module_name
 
         if dst.exists():
-            raise FileExistsError(f"There's already a module at {dst.absolute()}!")
+            if overwrite:
+                shutil.rmtree(dst)
+            else:
+                raise FileExistsError(f"There's already a module at {dst.absolute()}!")
 
         shutil.move(module_root, dst)

@@ -6,6 +6,7 @@ Date: 09/09/2026
 """
 
 import gzip
+import sys
 from datetime import datetime, timedelta
 from threading import Thread
 
@@ -16,6 +17,7 @@ import asyncio
 
 from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 from QuickServe.Marketplace import Marketplace
+from QuickServe.Marketplace.vendoring import initialize_quickserve_importer
 
 QS_VERSION = "0.3.0"
 
@@ -75,12 +77,13 @@ if __name__ == "__main__":
     #     logging.INFO
     # )
 
+
     workspace = Workspace()
+    initialize_quickserve_importer(workspace=workspace)
 
     marketplace = Marketplace(workspace=workspace, mode="dev")
-    asyncio.run(marketplace.install_module("Minecraft Spigot"))
+    asyncio.run(marketplace.install_module("Minecraft Spigot", overwrite_existing=True))
 
-    exit()
     log_folder = workspace.root / "logs"
 
     log_folder.mkdir(exist_ok=True)
