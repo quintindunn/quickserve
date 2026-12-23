@@ -11,6 +11,7 @@ Date: 12/23/2026
 import builtins
 import hashlib
 import importlib
+import logging
 import sys
 import threading
 from pathlib import Path
@@ -23,8 +24,7 @@ from QuickServe.Marketplace.exceptions import (
 )
 from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 
-original_import = builtins.__import__
-
+logger = logging.getLogger(__name__)
 
 async def vendor_module(working_dir: str | Path, module_name: str):
     if isinstance(working_dir, str):
@@ -76,7 +76,7 @@ async def download_requirements(
 def initialize_quickserve_importer(workspace: "Workspace"):
     modules_dir = Path(workspace.ensure_directory("modules")).resolve()
     vendor_lock = threading.RLock()
-    package_aliases = {"Minecraft Spigot": "MinecraftSpigot"}
+    original_import = builtins.__import__
 
     def load_vendored_package(name: str, package_path: Path):
         package_path = package_path.resolve()
@@ -87,7 +87,13 @@ def initialize_quickserve_importer(workspace: "Workspace"):
 
         with vendor_lock:
             if unique_name in sys.modules:
+                logger.debug("Using cached vendored package %s", unique_name)
                 return unique_name
+
+            logger.debug(
+                "Loading vendored package %s from %s as %s",
+                name, package_path, unique_name
+            )
 
             spec = importlib.util.spec_from_file_location(
                 unique_name,
@@ -96,6 +102,7 @@ def initialize_quickserve_importer(workspace: "Workspace"):
             )
 
             if spec is None or spec.loader is None:
+                logger.debug("Unable to resolve vendored package %s", name)
                 raise ImportError(f"Unable to load {name}")
 
             module = importlib.util.module_from_spec(spec)
@@ -105,7 +112,14 @@ def initialize_quickserve_importer(workspace: "Workspace"):
                 spec.loader.exec_module(module)
             except BaseException:
                 sys.modules.pop(unique_name, None)
+                logger.debug(
+                    "Failed to load vendored package %s",
+                    unique_name,
+                    exc_info=True
+                )
                 raise
+
+            logger.debug("Loaded vendored package %s", unique_name)
 
         return unique_name
 
@@ -137,10 +151,15 @@ def initialize_quickserve_importer(workspace: "Workspace"):
         module_name = relative_path.parts[0]
         module_dir = modules_dir / module_name
 
-        original_package_name = package_aliases.get(module_name)
+        original_package_name = "".join(module_name.split())
 
         if root_name == original_package_name:
-            rewritten_name = module_name + name[len(root_name) :]
+            rewritten_name = module_name + name[len(root_name):]
+
+            logger.debug(
+                "Redirecting module import %s -> %s (%s)",
+                name, rewritten_name, module_name
+            )
 
             return original_import(rewritten_name, globals, locals, fromlist, 0)
 
@@ -148,12 +167,24 @@ def initialize_quickserve_importer(workspace: "Workspace"):
         package_path = vendor_dir / root_name
 
         if not (package_path / "__init__.py").is_file():
+            logger.debug(
+                "No vendored package found for %s in %s, using default importer",
+                root_name, module_name
+            )
+
             return original_import(name, globals, locals, fromlist, level)
 
         unique_name = load_vendored_package(root_name, package_path)
 
-        rewritten_name = unique_name + name[len(root_name) :]
+        rewritten_name = unique_name + name[len(root_name):]
+
+        logger.debug(
+            "Redirecting vendored import %s -> %s (%s)",
+            name, rewritten_name, module_name
+        )
 
         return original_import(rewritten_name, globals, locals, fromlist, 0)
 
     builtins.__import__ = import_hook
+
+    logger.debug("Initialized QuickServe importer for %s", modules_dir)
