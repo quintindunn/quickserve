@@ -77,8 +77,8 @@ if __name__ == "__main__":
 
     workspace = Workspace()
 
-    marketplace = Marketplace(workspace=workspace)
-    asyncio.run(marketplace.install_module("minecraft-spigot"))
+    marketplace = Marketplace(workspace=workspace, mode="dev")
+    asyncio.run(marketplace.install_module("Minecraft Spigot"))
 
     exit()
     log_folder = workspace.root / "logs"

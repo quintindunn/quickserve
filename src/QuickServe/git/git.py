@@ -101,3 +101,9 @@ class GitContext:
         stdout, stderr, code = await self._run_command(command=command)
 
         return code == 0
+
+    async def checkout(self, commit: str) -> bool:
+        command = ["git", "checkout", commit]
+        stdout, stderr, code = await self._run_command(command=command)
+
+        return code == 0

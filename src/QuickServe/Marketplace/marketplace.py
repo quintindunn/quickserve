@@ -9,15 +9,61 @@ Date: 12/23/2026
 import hashlib
 import uuid
 from pathlib import Path
+from typing import Literal
+
+import requests
 
 from QuickServe.FileSystem.path_resolver import Workspace
-from QuickServe.Marketplace.exceptions import InvalidQuickserveModule, ModuleHasSymLink
+from QuickServe.Marketplace.exceptions import InvalidQuickserveModule, ModuleHasSymLink, InvalidManifestException, \
+    HashMisMatchException
 from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 from QuickServe.git import GitContext
 
+class Manifest:
+    def __init__(self, manifest_url: str):
+        self.manifest_url = manifest_url
+        self._manifest: dict | None = None
+
+    async def _load_manifest(self) -> None:
+        request = requests.get(self.manifest_url)
+        request.raise_for_status()
+        self._manifest = request.json()
+
+    async def get_manifest(self) -> dict:
+        if self._manifest is None:
+            await self._load_manifest()
+        assert self._manifest
+        return self._manifest
+
+    async def get_module_manifest(self, module_name: str):
+        manifest = await self.get_manifest()
+
+        if module_name not in manifest:
+            raise KeyError(f"Cannot find module {module_name} in manifest!")
+
+        return manifest[module_name]
+
+    async def get_module_listing(self, module_name: str):
+        module_manifest = await self.get_module_manifest(module_name=module_name)
+
+        if "marketplace" not in module_manifest:
+            raise InvalidManifestException(f"Manifest listing for {module_name} is missing `marketplace` key.")
+
+        return module_manifest["marketplace"]
+
 class Marketplace:
-    def __init__(self, workspace: "Workspace"):
+    # TODO: Replace with config setting.
+    MANIFEST_FILE_DEFAULT_URL: str = "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/main/manifest/master.json"
+    MANIFEST_FILE_DEV_URL: str = "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/dev/manifest/dev.json"
+
+    def __init__(self, workspace: "Workspace", mode: Literal["default", "dev"] = "default"):
         self.workspace = workspace
+        self.mode = mode
+
+        if self.mode == "default":
+            self.manifest = Manifest(manifest_url=self.MANIFEST_FILE_DEFAULT_URL)
+        elif self.mode == "dev":
+            self.manifest = Manifest(manifest_url=self.MANIFEST_FILE_DEV_URL)
 
     async def install_module(self, module_name: str):
         """
@@ -26,29 +72,46 @@ class Marketplace:
         :return: None
         """
 
-        working_dir = await self._clone_module(module_name=module_name)
-        await self._hash_module(working_dir)
+        url, commit = await self._get_context_from_name(module_name=module_name)
 
-    async def _get_module_repo_from_name(self, module_name: str):
-        return "https://github.com/quintindunn/MinecraftSpigotQuickServe.git"  # TODO: Replace with URL from manifest.
+        working_dir = await self._clone_module(url=url)
+        git = GitContext(cwd=working_dir)
+        await git.checkout(commit)
+        await self._check_hash(working_dir, module_name=module_name)
 
-    async def _clone_module(self, module_name: str):
-        repo_url = await self._get_module_repo_from_name(module_name=module_name)
+    async def _get_context_from_name(self, module_name: str):
+        repo = await self._get_module_repo_from_name(module_name=module_name)
+        commit = await self._get_module_commit_from_name(module_name=module_name)
+
+        return repo, commit
+
+    async def _get_module_repo_from_name(self, module_name: str) -> str:
+        listing = await self.manifest.get_module_listing(module_name=module_name)
+        return listing["repository_url"]
+
+    async def _get_module_commit_from_name(self, module_name: str):
+        listing = await self.manifest.get_module_listing(module_name=module_name)
+        return listing["commit"]
+
+    async def _get_module_expected_hash(self, module_name: str):
+        listing = await self.manifest.get_module_listing(module_name=module_name)
+        return listing["sha256"]
+
+    async def _clone_module(self, url: str):
         working_dir = self.workspace.get_temp_folder()
-
         git = GitContext(cwd=working_dir)
 
         tmp_name = uuid.uuid4().hex
 
-        await git.clone(repository_url=repo_url, output_name=tmp_name)
+        await git.clone(repository_url=url, output_name=tmp_name)
         repo_folder = working_dir / tmp_name
 
         if not repo_folder.exists():
-            raise FileNotFoundError(f"Failed to clone {module_name} to {repo_folder}. I'm not sure how this happened.")
+            raise FileNotFoundError(f"Failed to clone {url} to {repo_folder}. I'm not sure how this happened.")
 
         return repo_folder
 
-    async def _hash_module(self, root_dir: str | Path):
+    async def _check_hash(self, root_dir: str | Path, module_name: str):
         if isinstance(root_dir, str):
             root_dir = Path(root_dir)
 
@@ -94,4 +157,13 @@ class Marketplace:
             hasher.update(len(content).to_bytes(8, "big"))
             hasher.update(content)
 
-        print(hasher.hexdigest())
+        observed_hash = hasher.hexdigest()
+
+        listing = await self.manifest.get_module_listing(module_name=module_name)
+        if "sha256" not in listing:
+            raise InvalidManifestException(f"Listing for {module_name} is missing hash!")
+
+        expected_hash = listing["sha256"]
+
+        if observed_hash != expected_hash:
+            raise HashMisMatchException(f"Module hash {observed_hash} != expected hash {expected_hash} ({observed_hash} != {expected_hash}")
