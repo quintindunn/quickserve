@@ -6,11 +6,12 @@ Master Manifest: https://github.com/quintindunn/QuickServeMarketplace.git
 Author: Quintin Dunn
 Date: 12/23/2026
 """
+import hashlib
 import uuid
 from pathlib import Path
 
 from QuickServe.FileSystem.path_resolver import Workspace
-from QuickServe.Marketplace.exceptions import InvalidQuickserveModule
+from QuickServe.Marketplace.exceptions import InvalidQuickserveModule, ModuleHasSymLink
 from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 from QuickServe.git import GitContext
 
@@ -60,3 +61,37 @@ class Marketplace:
         toml.load_and_validate()
 
         module_root = root_dir / toml.module_root
+
+        if not module_root.is_dir():
+            raise InvalidQuickserveModule("Path defined in TOML `module.root` doesn't exist!")
+
+        hasher = hashlib.sha256()
+
+        with open(toml_path, "rb") as f:
+            content = hashlib.file_digest(f, "sha256").digest()
+            hasher.update(b"F")
+            hasher.update(len(content).to_bytes(8, "big"))
+            hasher.update(content)
+
+        for path in sorted(module_root.rglob("*")):
+            relative = path.relative_to(module_root).as_posix().encode("utf-8")
+
+            if path.is_symlink():
+                raise ModuleHasSymLink("QuickServe modules cannot have symlinks.")
+            elif path.is_file():
+                entry_type = b"F"
+                with path.open("rb") as f:
+                    content = hashlib.file_digest(f, "sha256").digest()
+            elif path.is_dir():
+                entry_type = b"D"
+                content = b""
+            else:
+                raise ValueError(f"Unsupported file type: {path}")
+
+            hasher.update(entry_type)
+            hasher.update(len(relative).to_bytes(8, "big"))
+            hasher.update(relative)
+            hasher.update(len(content).to_bytes(8, "big"))
+            hasher.update(content)
+
+        print(hasher.hexdigest())
