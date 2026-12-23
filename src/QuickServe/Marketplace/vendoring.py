@@ -7,6 +7,7 @@ if two modules had conflicting requirements, then it wouldn't be possible to hav
 Author: Quintin Dunn
 Date: 12/23/2026
 """
+
 import builtins
 import hashlib
 import importlib
@@ -75,16 +76,12 @@ async def download_requirements(
 def initialize_quickserve_importer(workspace: "Workspace"):
     modules_dir = Path(workspace.ensure_directory("modules")).resolve()
     vendor_lock = threading.RLock()
-    package_aliases = {
-        "Minecraft Spigot": "MinecraftSpigot"
-    }
+    package_aliases = {"Minecraft Spigot": "MinecraftSpigot"}
 
     def load_vendored_package(name: str, package_path: Path):
         package_path = package_path.resolve()
 
-        identifier = hashlib.sha256(
-            str(package_path).encode()
-        ).hexdigest()[:16]
+        identifier = hashlib.sha256(str(package_path).encode()).hexdigest()[:16]
 
         unique_name = f"_quickserve_{identifier}_{name}"
 
@@ -95,7 +92,7 @@ def initialize_quickserve_importer(workspace: "Workspace"):
             spec = importlib.util.spec_from_file_location(
                 unique_name,
                 package_path / "__init__.py",
-                submodule_search_locations=[str(package_path)]
+                submodule_search_locations=[str(package_path)],
             )
 
             if spec is None or spec.loader is None:
@@ -143,15 +140,9 @@ def initialize_quickserve_importer(workspace: "Workspace"):
         original_package_name = package_aliases.get(module_name)
 
         if root_name == original_package_name:
-            rewritten_name = module_name + name[len(root_name):]
+            rewritten_name = module_name + name[len(root_name) :]
 
-            return original_import(
-                rewritten_name,
-                globals,
-                locals,
-                fromlist,
-                0
-            )
+            return original_import(rewritten_name, globals, locals, fromlist, 0)
 
         vendor_dir = module_dir / "QS_VENDORING"
         package_path = vendor_dir / root_name
@@ -161,14 +152,8 @@ def initialize_quickserve_importer(workspace: "Workspace"):
 
         unique_name = load_vendored_package(root_name, package_path)
 
-        rewritten_name = unique_name + name[len(root_name):]
+        rewritten_name = unique_name + name[len(root_name) :]
 
-        return original_import(
-            rewritten_name,
-            globals,
-            locals,
-            fromlist,
-            0
-        )
+        return original_import(rewritten_name, globals, locals, fromlist, 0)
 
     builtins.__import__ = import_hook

@@ -77,7 +77,6 @@ if __name__ == "__main__":
     #     logging.INFO
     # )
 
-
     workspace = Workspace()
     initialize_quickserve_importer(workspace=workspace)
 

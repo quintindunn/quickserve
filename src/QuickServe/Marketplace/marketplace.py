@@ -28,7 +28,6 @@ from QuickServe.Marketplace.vendoring import vendor_module
 
 from QuickServe.git import GitContext
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -104,7 +103,9 @@ class Marketplace:
             working_dir=working_dir, module_name=module_name
         )
         await self._move_to_requirements(
-            module_root=module_root, module_name=module_name, overwrite=overwrite_existing
+            module_root=module_root,
+            module_name=module_name,
+            overwrite=overwrite_existing,
         )
 
     async def _get_context_from_name(self, module_name: str):
@@ -201,7 +202,9 @@ class Marketplace:
                 f"Module hash {observed_hash} != expected hash {expected_hash} ({observed_hash} != {expected_hash}"
             )
 
-    async def _move_to_requirements(self, module_root: str | Path, module_name: str, overwrite: bool = False):
+    async def _move_to_requirements(
+        self, module_root: str | Path, module_name: str, overwrite: bool = False
+    ):
         if isinstance(module_root, str):
             module_root = Path(module_root)
 
