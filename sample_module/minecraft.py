@@ -176,7 +176,7 @@ class Module:
             for port in self.get_ports(instance=instance):
                 self.port_interface.request_port(
                     instance=instance,
-                    port=port+1,
+                    port=port + 1,
                     description=f"Instance {instance.uuid}",
                 )
         else:

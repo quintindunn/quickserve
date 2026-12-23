@@ -6,6 +6,7 @@ Master Manifest: https://github.com/quintindunn/QuickServeMarketplace.git
 Author: Quintin Dunn
 Date: 12/23/2026
 """
+
 import hashlib
 import shutil
 import uuid
@@ -15,12 +16,17 @@ from typing import Literal
 import requests
 
 from QuickServe.FileSystem.path_resolver import Workspace
-from QuickServe.Marketplace.exceptions import InvalidQuickserveModule, ModuleHasSymLink, InvalidManifestException, \
-    HashMisMatchException
+from QuickServe.Marketplace.exceptions import (
+    InvalidQuickserveModule,
+    ModuleHasSymLink,
+    InvalidManifestException,
+    HashMisMatchException,
+)
 from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 from QuickServe.Marketplace.vendoring import vendor_module
 
 from QuickServe.git import GitContext
+
 
 class Manifest:
     def __init__(self, manifest_url: str):
@@ -50,16 +56,25 @@ class Manifest:
         module_manifest = await self.get_module_manifest(module_name=module_name)
 
         if "marketplace" not in module_manifest:
-            raise InvalidManifestException(f"Manifest listing for {module_name} is missing `marketplace` key.")
+            raise InvalidManifestException(
+                f"Manifest listing for {module_name} is missing `marketplace` key."
+            )
 
         return module_manifest["marketplace"]
 
+
 class Marketplace:
     # TODO: Replace with config setting.
-    MANIFEST_FILE_DEFAULT_URL: str = "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/main/manifest/master.json"
-    MANIFEST_FILE_DEV_URL: str = "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/dev/manifest/dev.json"
+    MANIFEST_FILE_DEFAULT_URL: str = (
+        "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/main/manifest/master.json"
+    )
+    MANIFEST_FILE_DEV_URL: str = (
+        "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/dev/manifest/dev.json"
+    )
 
-    def __init__(self, workspace: "Workspace", mode: Literal["default", "dev"] = "default"):
+    def __init__(
+        self, workspace: "Workspace", mode: Literal["default", "dev"] = "default"
+    ):
         self.workspace = workspace
         self.mode = mode
 
@@ -81,8 +96,12 @@ class Marketplace:
         git = GitContext(cwd=working_dir)
         await git.checkout(commit)
         await self._check_hash(working_dir, module_name=module_name)
-        module_root = await vendor_module(working_dir=working_dir, module_name=module_name)
-        await self._move_to_requirements(module_root=module_root, module_name=module_name)
+        module_root = await vendor_module(
+            working_dir=working_dir, module_name=module_name
+        )
+        await self._move_to_requirements(
+            module_root=module_root, module_name=module_name
+        )
 
     async def _get_context_from_name(self, module_name: str):
         repo = await self._get_module_repo_from_name(module_name=module_name)
@@ -112,7 +131,9 @@ class Marketplace:
         repo_folder = working_dir / tmp_name
 
         if not repo_folder.exists():
-            raise FileNotFoundError(f"Failed to clone {url} to {repo_folder}. I'm not sure how this happened.")
+            raise FileNotFoundError(
+                f"Failed to clone {url} to {repo_folder}. I'm not sure how this happened."
+            )
 
         return repo_folder
 
@@ -123,7 +144,7 @@ class Marketplace:
         toml_path = root_dir / "quickservemodule.toml"
 
         if not toml_path.exists():
-            raise InvalidQuickserveModule("Module is missing \"quickservemodule.toml\"")
+            raise InvalidQuickserveModule('Module is missing "quickservemodule.toml"')
 
         toml = QuickServeModuleTOML(toml_path)
         toml.load_and_validate()
@@ -131,7 +152,9 @@ class Marketplace:
         module_root = root_dir / toml.module_root
 
         if not module_root.is_dir():
-            raise InvalidQuickserveModule("Path defined in TOML `module.root` doesn't exist!")
+            raise InvalidQuickserveModule(
+                "Path defined in TOML `module.root` doesn't exist!"
+            )
 
         hasher = hashlib.sha256()
 
@@ -166,12 +189,16 @@ class Marketplace:
 
         listing = await self.manifest.get_module_listing(module_name=module_name)
         if "sha256" not in listing:
-            raise InvalidManifestException(f"Listing for {module_name} is missing hash!")
+            raise InvalidManifestException(
+                f"Listing for {module_name} is missing hash!"
+            )
 
         expected_hash = listing["sha256"]
 
         if observed_hash != expected_hash:
-            raise HashMisMatchException(f"Module hash {observed_hash} != expected hash {expected_hash} ({observed_hash} != {expected_hash}")
+            raise HashMisMatchException(
+                f"Module hash {observed_hash} != expected hash {expected_hash} ({observed_hash} != {expected_hash}"
+            )
 
     async def _move_to_requirements(self, module_root: str | Path, module_name: str):
         if isinstance(module_root, str):

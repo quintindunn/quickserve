@@ -7,11 +7,15 @@ if two modules had conflicting requirements, then it wouldn't be possible to hav
 Author: Quintin Dunn
 Date: 12/23/2026
 """
+
 import sys
 from pathlib import Path
 
 from QuickServe.Common.asyncio_utils import async_run_command
-from QuickServe.Marketplace.exceptions import InvalidQuickserveModule, VendoringFailedException
+from QuickServe.Marketplace.exceptions import (
+    InvalidQuickserveModule,
+    VendoringFailedException,
+)
 from QuickServe.Marketplace.quickservemodule_parser import QuickServeModuleTOML
 
 
@@ -29,19 +33,34 @@ async def vendor_module(working_dir: str | Path, module_name: str):
 
     module_root = working_dir / module_toml.module_root
 
-    await download_requirements(working_dir=module_root, requirements=module_toml.requirements, module_name=module_name)
+    await download_requirements(
+        working_dir=module_root,
+        requirements=module_toml.requirements,
+        module_name=module_name,
+    )
 
     return module_root
 
 
-async def download_requirements(working_dir: str | Path, requirements: list[str], module_name: str):
-    stdout, stderr, code = await async_run_command(cwd=working_dir, command=[
-        sys.executable, "-m", "pip", "install",
-        *requirements,
-        "--target", "QS_VENDORING",
-        "--ignore-installed",
-        "--no-compile"
-    ])
+async def download_requirements(
+    working_dir: str | Path, requirements: list[str], module_name: str
+):
+    stdout, stderr, code = await async_run_command(
+        cwd=working_dir,
+        command=[
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            *requirements,
+            "--target",
+            "QS_VENDORING",
+            "--ignore-installed",
+            "--no-compile",
+        ],
+    )
 
     if code != 0:
-        raise VendoringFailedException(f"Downloading requirements for {module_name} failed.")
+        raise VendoringFailedException(
+            f"Downloading requirements for {module_name} failed."
+        )

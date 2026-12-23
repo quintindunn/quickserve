@@ -2,24 +2,31 @@ from pathlib import Path
 from tomllib import load as toml_load
 from typing import Any
 
-from QuickServe.Marketplace.exceptions import NotLoadedException, InvalidQuickserveModule
+from QuickServe.Marketplace.exceptions import (
+    NotLoadedException,
+    InvalidQuickserveModule,
+)
 
 import logging
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
+
 def _rule_must_have_key(obj: dict, key: str, path: str):
     if not key in obj.keys():
         raise InvalidQuickserveModule(f"TOML must have `{path}` section!")
+
 
 def _rule_must_be_type(obj: Any, type: object, path: str):
     if not isinstance(obj, type):
         raise InvalidQuickserveModule(f"`{path}` must be a {type.__name__}!")
 
+
 def _rule_str_not_empty(text: str, path: str):
     if text == "":
         raise InvalidQuickserveModule(f"`{path}` must not be empty!")
+
 
 class QuickServeModuleTOML:
     def __init__(self, file_path: str | Path):
@@ -30,11 +37,13 @@ class QuickServeModuleTOML:
 
     def load(self):
         logger.debug("Validating file path")
-        if not self.file_path.exists() or not self.file_path.is_file(follow_symlinks=False):
-            raise FileNotFoundError(f"No file found at \"{self.file_path.absolute()}\"")
+        if not self.file_path.exists() or not self.file_path.is_file(
+            follow_symlinks=False
+        ):
+            raise FileNotFoundError(f'No file found at "{self.file_path.absolute()}"')
 
         logger.debug("Loading TOML file.")
-        with open(self.file_path, 'rb') as f:
+        with open(self.file_path, "rb") as f:
             toml = toml_load(f)
 
         self.raw = toml
@@ -42,7 +51,9 @@ class QuickServeModuleTOML:
 
     def raise_if_not_loaded(self):
         if self.raw is None or not self.raw:
-            raise NotLoadedException("The TOML file was not loaded. Call QuickServeModuleTOML.load()")
+            raise NotLoadedException(
+                "The TOML file was not loaded. Call QuickServeModuleTOML.load()"
+            )
 
     def validate(self):
         self.raise_if_not_loaded()
@@ -81,10 +92,14 @@ class QuickServeModuleTOML:
 
         if "requirements" in self.raw and "requirements" in self.raw["requirements"]:
             requirements = self.raw["requirements"]["requirements"]
-            _rule_must_be_type(obj=requirements, type=list, path="requirements.requirements")
+            _rule_must_be_type(
+                obj=requirements, type=list, path="requirements.requirements"
+            )
 
             for k, requirement in enumerate(requirements):
-                _rule_must_be_type(obj=requirement, type=str, path=f"requirements.requirements[{k}]")
+                _rule_must_be_type(
+                    obj=requirement, type=str, path=f"requirements.requirements[{k}]"
+                )
 
     def load_and_validate(self):
         self.load()
@@ -119,4 +134,4 @@ class QuickServeModuleTOML:
         return []
 
     def __str__(self):
-        return f"<quickservemodule.toml, name=\"{self.module_name}\", version=\"{self.version}\">"
+        return f'<quickservemodule.toml, name="{self.module_name}", version="{self.version}">'

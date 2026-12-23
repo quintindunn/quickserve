@@ -3,17 +3,17 @@ import time
 
 
 async def async_run_command(
-        cwd,
-        command: list[str],
-        text: bool = True,
-        silence_timeout: float = 5 * 60,
-        force_timeout: float = 10 * 60
+    cwd,
+    command: list[str],
+    text: bool = True,
+    silence_timeout: float = 5 * 60,
+    force_timeout: float = 10 * 60,
 ):
     process = await asyncio.create_subprocess_exec(
         *command,
         cwd=cwd,
         stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE
+        stderr=asyncio.subprocess.PIPE,
     )
 
     start_time = last_output = time.monotonic()
@@ -46,7 +46,7 @@ async def async_run_command(
     tasks = [
         asyncio.create_task(read_stream(process.stdout, stdout)),
         asyncio.create_task(read_stream(process.stderr, stderr)),
-        asyncio.create_task(monitor())
+        asyncio.create_task(monitor()),
     ]
 
     try:
