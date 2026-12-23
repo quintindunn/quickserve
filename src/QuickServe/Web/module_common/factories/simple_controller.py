@@ -8,9 +8,11 @@ from QuickServe.Web.module_common.resources import get_resource
 from flask import current_app, request
 
 if TYPE_CHECKING:
-    from QuickServe.Driver.networking.websocket import WebsocketServer
+    from QuickServe.Driver.networking.websockets.websocket import WebsocketServer
     from QuickServe.FileSystem.config import Config
-    from QuickServe.Driver.networking.token_manager import WebsocketTokenManager
+    from QuickServe.Driver.networking.websockets.token_manager import (
+        WebsocketTokenManager,
+    )
 
 
 def simple_controller_builder(

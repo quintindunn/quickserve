@@ -4,6 +4,7 @@ if TYPE_CHECKING:
     from QuickServe.Audit.audit import AuditManager
     from QuickServe.FileSystem.modules import BaseModule
     from QuickServe.Runtimes.runtime_manager import RuntimeManager
+    from QuickServe.Driver.networking.upnp.module_interface import PortInterface
 
 ABOUT_PAGE = """
 {% extends "core/module.html" %}
@@ -42,6 +43,7 @@ class Module:
         module: "BaseModule",
         runtime_manager: "RuntimeManager",
         audit_manager: "AuditManager",
+        port_interface: "PortInterface",
     ):
         self.module = module
         self.runtime_manager = runtime_manager
