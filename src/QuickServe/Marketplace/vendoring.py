@@ -74,6 +74,50 @@ async def download_requirements(
         )
 
 
+class QuickServeDistributionFinder:
+    def __init__(self, modules_dir: Path):
+        self.modules_dir = modules_dir
+
+    def find_spec(self, fullname, path=None, target=None):
+        return None
+
+    def find_distributions(self, context=None):
+        if context is None:
+            context = importlib.metadata.DistributionFinder.Context()
+
+        frame = sys._getframe(1)
+
+        while frame is not None:
+            caller_file = frame.f_code.co_filename
+
+            if not caller_file.startswith("<"):
+                caller_path = Path(caller_file).resolve()
+
+                if caller_path.is_relative_to(self.modules_dir):
+                    relative_path = caller_path.relative_to(self.modules_dir)
+
+                    module_name = relative_path.parts[0]
+                    vendor_dir = (
+                        self.modules_dir / module_name / "QS_VENDORING"
+                    )
+
+                    logger.debug(
+                        "Searching vendored metadata for %s in %s",
+                        context.name, vendor_dir
+                    )
+
+                    yield from importlib.metadata.MetadataPathFinder.find_distributions(
+                        importlib.metadata.DistributionFinder.Context(
+                            name=context.name,
+                            path=[str(vendor_dir)],
+                        )
+                    )
+
+                    return
+
+            frame = frame.f_back
+
+
 def initialize_quickserve_importer(workspace: "Workspace"):
     modules_dir = Path(workspace.ensure_directory("modules")).resolve()
     vendor_lock = threading.RLock()
@@ -192,5 +236,10 @@ def initialize_quickserve_importer(workspace: "Workspace"):
         return original_import(rewritten_name, globals, locals, fromlist, 0)
 
     builtins.__import__ = import_hook
+
+    sys.meta_path.insert(
+        0,
+        QuickServeDistributionFinder(modules_dir)
+    )
 
     logger.debug("Initialized QuickServe importer for %s", modules_dir)
