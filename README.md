@@ -1,4 +1,6 @@
-<img src="assets/QuickServe.png" height="300" alt="QuickServe Logo">
+<p align="center">
+  <img src="assets/QuickServe.png" height="300" alt="QuickServe Logo">
+</p>
 
 ## QuickServe
 **QuickServe** is a cross-platform, modular, and intuitive application for creating servers for all different games. Simply drag & drop the module for your game, and with 1 click, create a server for it.
