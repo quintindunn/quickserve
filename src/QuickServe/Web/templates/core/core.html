@@ -84,6 +84,14 @@
                         {% endif %}
                     </div>
                 </div>
+                <div class="sidebar-section">
+                    <span>NEED MORE MODULES?</span>
+                    <div class="sidebar-subsection">
+                        <span>
+                            <a href="{{ url_for("marketplace.marketplace_list") }}">Marketplace</a>
+                        </span>
+                    </div>
+                </div>
             </div>
             <div class="content">
                 {% block content %}{% endblock %}

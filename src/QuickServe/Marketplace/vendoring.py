@@ -97,13 +97,12 @@ class QuickServeDistributionFinder:
                     relative_path = caller_path.relative_to(self.modules_dir)
 
                     module_name = relative_path.parts[0]
-                    vendor_dir = (
-                        self.modules_dir / module_name / "QS_VENDORING"
-                    )
+                    vendor_dir = self.modules_dir / module_name / "QS_VENDORING"
 
                     logger.debug(
                         "Searching vendored metadata for %s in %s",
-                        context.name, vendor_dir
+                        context.name,
+                        vendor_dir,
                     )
 
                     yield from importlib.metadata.MetadataPathFinder.find_distributions(
@@ -237,9 +236,6 @@ def initialize_quickserve_importer(workspace: "Workspace"):
 
     builtins.__import__ = import_hook
 
-    sys.meta_path.insert(
-        0,
-        QuickServeDistributionFinder(modules_dir)
-    )
+    sys.meta_path.insert(0, QuickServeDistributionFinder(modules_dir))
 
     logger.debug("Initialized QuickServe importer for %s", modules_dir)

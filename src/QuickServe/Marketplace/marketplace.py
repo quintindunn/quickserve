@@ -108,6 +108,8 @@ class Marketplace:
             overwrite=overwrite_existing,
         )
 
+        await self.get_module_page_context(module_name=module_name)
+
     async def _get_context_from_name(self, module_name: str):
         repo = await self._get_module_repo_from_name(module_name=module_name)
         commit = await self._get_module_commit_from_name(module_name=module_name)
@@ -215,3 +217,13 @@ class Marketplace:
                 raise FileExistsError(f"There's already a module at {dst.absolute()}!")
 
         shutil.move(module_root, dst)
+
+    async def get_module_page_context(self, module_name: str):
+        manifest = await self.manifest.get_manifest()
+        if module_name not in manifest:
+            raise KeyError(f"Manifest doesn't have entry for {module_name}!")
+
+        if "marketplace" not in manifest[module_name]:
+            raise InvalidManifestException("Manifest doesn't have marketplace context!")
+
+        return manifest[module_name]["marketplace"]
