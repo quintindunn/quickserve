@@ -19,9 +19,9 @@ marketplace_blueprint = Blueprint("marketplace", __name__, url_prefix="/marketpl
 def marketplace_list():
     return render_template(
         "marketplace/marketplace.html",
-        context={
-        },
+        context={},
     )
+
 
 @marketplace_blueprint.route("/<module_name>")
 async def marketplace_listing(module_name: str):
@@ -30,6 +30,8 @@ async def marketplace_listing(module_name: str):
     return render_template(
         "marketplace/marketplace_listing.html",
         context={
-            "listing": await marketplace.get_module_page_context(module_name=module_name)
-        }
+            "listing": await marketplace.get_module_page_context(
+                module_name=module_name
+            )
+        },
     )

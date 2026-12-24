@@ -184,7 +184,7 @@ if __name__ == "__main__":
         search_engine=search_engine,
         token_manager=websocket_token_manager,
         audit_manager=audit_manager,
-        marketplace_manager=marketplace
+        marketplace_manager=marketplace,
     )
 
     flask_server = FlaskServer(

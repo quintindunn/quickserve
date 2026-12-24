@@ -53,7 +53,7 @@ def create_app(
     search_engine: "Search",
     token_manager: "WebsocketTokenManager",
     audit_manager: "AuditManager",
-    marketplace_manager: "Marketplace"
+    marketplace_manager: "Marketplace",
 ) -> Flask:
     """
     Creates a Flask application from already-constructed dependencies.
