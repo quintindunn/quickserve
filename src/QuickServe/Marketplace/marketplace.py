@@ -55,15 +55,15 @@ class Manifest:
 
         return manifest[module_name]
 
-    async def get_module_listing(self, module_name: str):
+    async def get_module_meta(self, module_name: str):
         module_manifest = await self.get_module_manifest(module_name=module_name)
 
-        if "marketplace" not in module_manifest:
+        if "meta" not in module_manifest:
             raise InvalidManifestException(
-                f"Manifest listing for {module_name} is missing `marketplace` key."
+                f"Manifest listing for {module_name} is missing `meta` key."
             )
 
-        return module_manifest["marketplace"]
+        return module_manifest["meta"]
 
 
 class Marketplace:
@@ -115,18 +115,16 @@ class Marketplace:
         return repo, commit
 
     async def _get_module_repo_from_name(self, module_name: str) -> str:
-        listing = await self.manifest.get_module_listing(module_name=module_name)
-        return listing["repository_url"]
+        meta = await self.manifest.get_module_meta(module_name=module_name)
+        return meta["repository_url"]
 
     async def _get_module_commit_from_name(self, module_name: str):
-        listing = await self.manifest.get_module_listing(module_name=module_name)
-        return "73c1dbe0707eb3a6ace4596d1071eebddafeae05"
-        return listing["commit"]
+        meta = await self.manifest.get_module_meta(module_name=module_name)
+        return meta["commit"]
 
     async def _get_module_expected_hash(self, module_name: str):
-        listing = await self.manifest.get_module_listing(module_name=module_name)
-        return "26a60d3a79a92be6922ff093240953d06ae0db174f9e0bfc1f1faaf20b17351d"
-        return listing["sha256"]
+        meta = await self.manifest.get_module_meta(module_name=module_name)
+        return meta["sha256"]
 
     async def _clone_module(self, url: str):
         working_dir = self.workspace.get_temp_folder()
