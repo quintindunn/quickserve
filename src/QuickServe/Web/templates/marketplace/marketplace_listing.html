@@ -4,11 +4,14 @@
           href="{{ url_for('static', filename='marketplace/marketplace.css') }}">
 {% endblock head %}
 {% block content %}
+    {% include "common/popup.html" %}
     <h1>Marketplace</h1>
     <div class="marketplace-listing">
         <div class="title">
             <h2 class="listing-title">{{ context.listing.title }} v{{ context.listing.version }}</h2>
-            <div class="tag official-tag tag-glowing">Official</div>
+            {% if context.listing["is-official"] %}
+                <div class="tag official-tag tag-glowing">Official</div>
+            {% endif %}
         </div>
         <div class="heading">
             <div class="img-carousel">
@@ -18,7 +21,9 @@
             <div class="tags">
                 <h3>Tags</h3>
                 <span>
-                    <div class="tag official-tag">OFFICIAL</div>
+                    {% if context.listing["is-official"] %}
+                        <div class="tag official-tag">OFFICIAL</div>
+                    {% endif %}
                     {% for tag in context.listing.tags %}<div class="tag">{{ tag | upper }}</div>{% endfor %}
                 </span>
             </div>
@@ -53,7 +58,34 @@
             <h2>Download {{ context.listing.title }} v{{ context.listing.version }}</h2>
             <input type="button"
                    value="Download and Install"
-                   class="btn-large btn-fillet download-button">
+                   class="btn-large btn-fillet download-button"
+                    id="download-button">
+            <script>
+                let download_button = document.getElementById("download-button");
+                let module_name = {{ context.listing.title | tojson }};
+                {% if not context.listing["is-official"] %}
+                download_button.addEventListener("click", () => {
+                    setPopup(`${module_name}  is developed by the QuickServe community. While all community modules are reviewed before being listed, their security cannot be guaranteed. Please proceed at your own discretion.`,
+                        [
+                            minButton("Cancel", () => {}),
+                            submitButton("Proceed", downloadModule)
+                        ],
+                        [],
+                        ".75rem",
+                        "400",
+                        "1"
+                    );
+                })
+                {% else %}
+                    download_button.addEventListener("click", () => {
+                        downloadModule();
+                    })
+                {% endif %}
+
+                function downloadModule() {
+                    console.log("Downloading module.")
+                }
+            </script>
         </div>
         <div class="spacer"></div>
     </div>
