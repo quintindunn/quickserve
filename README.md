@@ -1,6 +1,6 @@
 <img src="assets/QuickServe.png" height="300" alt="QuickServe Logo">
 
-## WIP: QuickServe
+## QuickServe
 **QuickServe** is a cross-platform, modular, and intuitive application for creating servers for all different games. Simply drag & drop the module for your game, and with 1 click, create a server for it.
 
 ## NOTE (IMPORTANT):
@@ -29,7 +29,7 @@ There will be documentation for release 1.0. The planned release date for Releas
 |         **Name**         | **Version** | **Status**  |
 |:------------------------:|:-----------:|:-----------:|
 |    Minecraft Vanilla     |    0.0.2    | Development |
-|     Minecraft Spigot     |             |   Future    |
+|     Minecraft Spigot     |    0.0.1    | Development |
 |     Minecraft Forge      |             |   Future    |
 |    Minecraft NeoForge    |             |   Future    |
 |     Minecraft Fabric     |             |   Future    |
