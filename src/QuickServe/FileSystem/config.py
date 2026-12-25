@@ -8,7 +8,7 @@ Date: 09/09/2026
 import secrets
 from pathlib import Path
 from tomllib import loads
-from typing import Any, IO, get_args, get_type_hints
+from typing import Any, IO, get_args, get_type_hints, Literal
 
 import logging
 
@@ -53,6 +53,7 @@ class DriverModel(ConfigModel):
     manifest_default_url: str = (
         "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/main/manifest/master.json"
     )
+    manifest_mode: Literal["default", "dev"] = "default"
 
 
 class DatabaseModel(ConfigModel):

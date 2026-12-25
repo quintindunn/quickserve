@@ -122,7 +122,7 @@ if __name__ == "__main__":
     initialize_quickserve_importer(workspace=workspace)
     marketplace = Marketplace(
         workspace=workspace,
-        mode="default",
+        mode=config.driver.manifest_mode,
         manifest_dev_url=config.driver.manifest_dev_url,
         manifest_default_url=config.driver.manifest_default_url,
     )
