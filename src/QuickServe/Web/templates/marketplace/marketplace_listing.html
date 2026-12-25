@@ -87,7 +87,19 @@
                         console.log("Downloading module {{ context.module_name }}.");
 
                         const url = {{ url_for('api.download_marketplace_module', module_name=context.module_name) | tojson }};
-
+                        download_button.disabled = true;
+                        let count = 0;
+                        const msgs = [
+                            "Downloading\t|",
+                            "Downloading\t/",
+                            "Downloading\t-",
+                            "Downloading\t\\",
+                        ]
+                        setInterval(() => {
+                            download_button.style.width = "8rem";
+                            download_button.value = msgs[count++];
+                            count = count % msgs.length;
+                        }, 250);
                         try {
                             const response = await fetch(url, {
                                 method: "POST"
