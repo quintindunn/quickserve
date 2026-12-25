@@ -17,6 +17,7 @@ from QuickServe.Common.search import Search
 from QuickServe.Database.instances import InstanceModel
 from QuickServe.Database.users import UserModel
 from QuickServe.FileSystem.plugins import ModuleCatalog
+from QuickServe.Marketplace import Marketplace
 from QuickServeModuleLibrary.audit import (
     AuditUserDelete,
     AuditUserPasswordChange,
@@ -153,5 +154,17 @@ def instance_set_upnp(uuid: str) -> ResponseReturnValue:
         module.module.QS_INTERNAL_ON_UPNP_STATE_CHANGE(
             current_app.extensions["quickserve.instance_manager"].from_uuid(uuid)
         )
+
+    return jsonify({"success": True})
+
+
+@api.route("/marketplace/download/<module_name>", methods=["POST"])
+async def download_marketplace_module(module_name: str):
+    marketplace: "Marketplace" = current_app.extensions["quickserve.marketplace"]
+
+    if not (await marketplace.exists(module_name)):
+        return jsonify({"success": False, "error": "Listing not found!"}), 404
+
+    await marketplace.install_module(module_name=module_name)
 
     return jsonify({"success": True})

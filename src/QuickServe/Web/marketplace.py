@@ -32,6 +32,7 @@ async def marketplace_listing(module_name: str):
         context={
             "listing": await marketplace.get_module_page_context(
                 module_name=module_name
-            )
+            ),
+            "module_name": module_name
         },
     )

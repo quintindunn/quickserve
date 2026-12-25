@@ -77,13 +77,27 @@
                     );
                 })
                 {% else %}
-                    download_button.addEventListener("click", () => {
-                        downloadModule();
-                    })
+                    download_button.addEventListener("click", downloadModule);
                 {% endif %}
 
-                function downloadModule() {
-                    console.log("Downloading module.")
+                async function downloadModule() {
+                    console.log("Downloading module {{ context.module_name }}.");
+
+                    const url = {{ url_for('api.download_marketplace_module', module_name=context.module_name) | tojson }};
+
+                    try {
+                        const response = await fetch(url, {
+                            method: "POST"
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP error: ${response.status}`);
+                        }
+
+                        window.location.reload();
+                    } catch (error) {
+                        console.error("Failed to download module:", error);
+                    }
                 }
             </script>
         </div>

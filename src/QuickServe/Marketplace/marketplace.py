@@ -128,6 +128,10 @@ class Marketplace:
         meta = await self.manifest.get_module_meta(module_name=module_name)
         return meta["sha256"]
 
+    async def exists(self, module_name: str):
+        meta = await self.manifest.get_manifest()
+        return module_name in meta
+
     async def _clone_module(self, url: str):
         working_dir = self.workspace.get_temp_folder()
         git = GitContext(cwd=working_dir)
