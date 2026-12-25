@@ -54,50 +54,54 @@
         </div>
         <div class="listing-section download">
             <h2>Download {{ context.listing.title }} v{{ context.listing.version }}</h2>
-            <input type="button"
-                   value="Download and Install"
-                   class="btn-large btn-fillet download-button"
-                   id="download-button">
-            <script>
-                let download_button = document.getElementById("download-button");
-                let module_name = {{ context.listing.title | tojson }};
-                {% if not context.listing["is-official"] %}
-                download_button.addEventListener("click", () => {
-                    setPopup(`${module_name}  is developed by the QuickServe community. While all community modules are reviewed before being listed, their security cannot be guaranteed. Please proceed at your own discretion.`,
-                        [
-                            minButton("Cancel", () => {}),
-                            submitButton("Proceed", downloadModule)
-                        ],
-                        [],
-                        ".75rem",
-                        "400",
-                        "1"
-                    );
-                })
-                {% else %}
-                    download_button.addEventListener("click", downloadModule);
-                {% endif %}
+            {% if context["is-installed"] %}
+                <input type="button" value="Installed" class="btn-large btn-fillet installed-btn" disabled>
+            {% else %}
+                <input type="button"
+                       value="Download and Install"
+                       class="btn-large btn-fillet download-button"
+                       id="download-button">
+                <script>
+                    let download_button = document.getElementById("download-button");
+                    let module_name = {{ context.listing.title | tojson }};
+                    {% if not context.listing["is-official"] %}
+                    download_button.addEventListener("click", () => {
+                        setPopup(`${module_name}  is developed by the QuickServe community. While all community modules are reviewed before being listed, their security cannot be guaranteed. Please proceed at your own discretion.`,
+                            [
+                                minButton("Cancel", () => {}),
+                                submitButton("Proceed", downloadModule)
+                            ],
+                            [],
+                            ".75rem",
+                            "400",
+                            "1"
+                        );
+                    })
+                    {% else %}
+                        download_button.addEventListener("click", downloadModule);
+                    {% endif %}
 
-                async function downloadModule() {
-                    console.log("Downloading module {{ context.module_name }}.");
+                    async function downloadModule() {
+                        console.log("Downloading module {{ context.module_name }}.");
 
-                    const url = {{ url_for('api.download_marketplace_module', module_name=context.module_name) | tojson }};
+                        const url = {{ url_for('api.download_marketplace_module', module_name=context.module_name) | tojson }};
 
-                    try {
-                        const response = await fetch(url, {
-                            method: "POST"
-                        });
+                        try {
+                            const response = await fetch(url, {
+                                method: "POST"
+                            });
 
-                        if (!response.ok) {
-                            throw new Error(`HTTP error: ${response.status}`);
+                            if (!response.ok) {
+                                throw new Error(`HTTP error: ${response.status}`);
+                            }
+
+                            window.location.reload();
+                        } catch (error) {
+                            console.error("Failed to download module:", error);
                         }
-
-                        window.location.reload();
-                    } catch (error) {
-                        console.error("Failed to download module:", error);
                     }
-                }
-            </script>
+                </script>
+            {% endif %}
         </div>
         <div class="spacer"></div>
     </div>

@@ -65,3 +65,9 @@
 .spacer {
     height: 10rem;
 }
+
+.installed-btn {
+    background-color: transparent;
+    border: 1px solid var(--min-text);
+    color: var(--min-text);
+}
