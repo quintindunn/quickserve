@@ -7,7 +7,9 @@
 {% endblock head %}
 {% block content %}
     {% include "common/popup.html" %}
-    <h1>Marketplace</h1>
+    <a class="unstyled-anchor" href="{{ url_for('marketplace.marketplace_list') }}">
+        <h1>Marketplace</h1>
+    </a>
     <div class="marketplace-listing">
         <div class="title">
             <h2 class="listing-title">{{ context.listing.title }} v{{ context.listing.version }}</h2>
