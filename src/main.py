@@ -78,9 +78,6 @@ if __name__ == "__main__":
     # )
 
     workspace = Workspace()
-    initialize_quickserve_importer(workspace=workspace)
-
-    marketplace = Marketplace(workspace=workspace, mode="dev")
 
     log_folder = workspace.root / "logs"
 
@@ -118,6 +115,14 @@ if __name__ == "__main__":
     runtime_manager = RuntimeManager(workspace=workspace)
 
     config = Config(workspace=workspace)
+
+    initialize_quickserve_importer(workspace=workspace)
+    marketplace = Marketplace(
+        workspace=workspace,
+        mode="dev",
+        manifest_dev_url=config.driver.manifest_dev_url,
+        manifest_default_url=config.driver.manifest_default_url,
+    )
 
     port_manager = PortManager(
         driver_settings=config.driver,

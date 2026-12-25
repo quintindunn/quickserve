@@ -45,7 +45,7 @@ class Manifest:
     async def get_manifest(self) -> dict:
         if self._manifest is None:
             await self._load_manifest()
-        assert self._manifest
+        assert self._manifest is not None
         return self._manifest
 
     async def get_module_manifest(self, module_name: str):
@@ -69,23 +69,24 @@ class Manifest:
 
 class Marketplace:
     # TODO: Replace with config setting.
-    MANIFEST_FILE_DEFAULT_URL: str = (
-        "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/main/manifest/master.json"
-    )
     MANIFEST_FILE_DEV_URL: str = (
         "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/dev/manifest/dev.json"
     )
 
     def __init__(
-        self, workspace: "Workspace", mode: Literal["default", "dev"] = "default"
+        self,
+        workspace: "Workspace",
+        mode: Literal["default", "dev"] = "default",
+        manifest_default_url: str = "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/main/manifest/master.json",
+        manifest_dev_url: str = "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/dev/manifest/dev.json",
     ):
         self.workspace = workspace
         self.mode = mode
 
         if self.mode == "default":
-            self.manifest = Manifest(manifest_url=self.MANIFEST_FILE_DEFAULT_URL)
+            self.manifest = Manifest(manifest_url=manifest_default_url)
         elif self.mode == "dev":
-            self.manifest = Manifest(manifest_url=self.MANIFEST_FILE_DEV_URL)
+            self.manifest = Manifest(manifest_url=manifest_dev_url)
 
     async def install_module(self, module_name: str, overwrite_existing: bool = False):
         """

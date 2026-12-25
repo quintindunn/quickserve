@@ -47,6 +47,12 @@ class DriverModel(ConfigModel):
     """Configuration model for the driver."""
 
     allow_upnp_forwarding: bool = True
+    manifest_dev_url: str = (
+        "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/dev/manifest/dev.json"
+    )
+    manifest_default_url: str = (
+        "https://raw.githubusercontent.com/quintindunn/QuickServeMarketplace/refs/heads/main/manifest/master.json"
+    )
 
 
 class DatabaseModel(ConfigModel):

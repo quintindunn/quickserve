@@ -83,7 +83,9 @@ class QuickServeModuleTOML:
         root = Path(module_root)
 
         if root.is_absolute() or not (base / root).resolve().is_relative_to(base):
-            raise InvalidQuickserveModule("module.root must remain within the root directory")
+            raise InvalidQuickserveModule(
+                "module.root must remain within the root directory"
+            )
 
         logger.debug("Validating module.version")
         _rule_must_have_key(obj=module, key="version", path="module.version")
