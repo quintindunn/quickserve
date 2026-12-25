@@ -74,13 +74,17 @@ class QuickServeModuleTOML:
         ## module.root
         logger.debug("Validating module.root")
 
-        # TODO: Validate no path traversal abuse.
         _rule_must_have_key(obj=module, key="root", path="module.root")
         module_root = module["root"]
         _rule_must_be_type(module_root, str, "module.root")
         _rule_str_not_empty(module_root, "module.root")
 
-        ## module.version
+        base = Path(".").resolve()
+        root = Path(module_root)
+
+        if root.is_absolute() or not (base / root).resolve().is_relative_to(base):
+            raise InvalidQuickserveModule("module.root must remain within the root directory")
+
         logger.debug("Validating module.version")
         _rule_must_have_key(obj=module, key="version", path="module.version")
         module_version = module["version"]
