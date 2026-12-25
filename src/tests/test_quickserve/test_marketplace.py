@@ -186,7 +186,7 @@ class TestMarketplace(unittest.IsolatedAsyncioTestCase):
                     "sha256": "expected-hash2",
                 },
                 "marketplace": {"description": "A test module2"},
-            }
+            },
         }
 
         self.assertEqual(

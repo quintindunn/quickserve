@@ -320,7 +320,9 @@ class TestVendoring(unittest.IsolatedAsyncioTestCase):
         outside_package = Path(self.cwd.name) / "outside_package"
         outside_package.mkdir()
         (outside_package / "__init__.py").write_text("VALUE = 'outside'\n")
-        (vendor_dir / "private_package").symlink_to(outside_package, target_is_directory=True)
+        (vendor_dir / "private_package").symlink_to(
+            outside_package, target_is_directory=True
+        )
 
         initialize_quickserve_importer(self.workspace)
 

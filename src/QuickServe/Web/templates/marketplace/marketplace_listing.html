@@ -7,7 +7,8 @@
 {% endblock head %}
 {% block content %}
     {% include "common/popup.html" %}
-    <a class="unstyled-anchor" href="{{ url_for('marketplace.marketplace_list') }}">
+    <a class="unstyled-anchor"
+       href="{{ url_for("marketplace.marketplace_list") }}">
         <h1>Marketplace</h1>
     </a>
     <div class="marketplace-listing">
@@ -57,7 +58,10 @@
         <div class="listing-section download">
             <h2>Download {{ context.listing.title }} v{{ context.listing.version }}</h2>
             {% if context["is-installed"] %}
-                <input type="button" value="Installed" class="btn-large btn-fillet installed-btn" disabled>
+                <input type="button"
+                       value="Installed"
+                       class="btn-large btn-fillet installed-btn"
+                       disabled>
             {% else %}
                 <input type="button"
                        value="Download and Install"

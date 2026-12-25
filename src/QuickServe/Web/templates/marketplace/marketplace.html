@@ -6,7 +6,8 @@
           href="{{ url_for("static", filename="marketplace/marketplace-common.css") }}">
 {% endblock head %}
 {% block content %}
-    <a class="unstyled-anchor" href="{{ url_for('marketplace.marketplace_list') }}">
+    <a class="unstyled-anchor"
+       href="{{ url_for("marketplace.marketplace_list") }}">
         <h1>Marketplace</h1>
     </a>
     <div class="listings">
