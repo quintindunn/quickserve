@@ -8,6 +8,7 @@ Date: 09/14/2026
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from typing import TYPE_CHECKING
 
@@ -37,6 +38,12 @@ class ModuleCatalog:
         :return: None
         """
         self._modules = modules or {}
+
+    def submit(self, module_name, module: "BaseModule"):
+        if module_name in self._modules:
+            raise NameError(f"Module named {module_name} already loaded!")
+
+        self._modules[module_name] = module
 
     def get(self, name: str) -> BaseModule | None:
         """
@@ -154,3 +161,22 @@ class PluginLoader:
                 raise ValueError(f"Duplicate module name: {name}")
             loaded[name] = module
         return ModuleCatalog(loaded)
+
+    def load(self, module_path: str | Path, catalog: "ModuleCatalog"):
+        if isinstance(module_path, str):
+            module_path = Path(module_path)
+
+        logger.info(f"Loading module {module_path.absolute()}")
+
+        module = BaseModule(
+            module_path=module_path,
+            workspace=self.workspace,
+            runtime_manager=self.runtime_manager,
+            config=self.config,
+            scheduler=self.scheduler,
+            qs_version=self.qs_version,
+            audit_manager=self.audit_manager,
+            port_interface=self.port_interface,
+        )
+        module.load_module()
+        catalog.submit(module_name=module.module.NAME, module=module)

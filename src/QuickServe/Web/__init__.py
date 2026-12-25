@@ -15,6 +15,8 @@ from flask_login import LoginManager
 from QuickServe.Audit.audit import AuditManager
 from QuickServe.Common.search import Search
 from QuickServe.Driver.networking.websockets.token_manager import WebsocketTokenManager
+from QuickServe.FileSystem.path_resolver import Workspace
+from QuickServe.FileSystem.plugins import PluginLoader
 from QuickServe.Marketplace import Marketplace
 from QuickServe.Web.home import home
 from QuickServe.Web.marketplace import marketplace_blueprint
@@ -54,6 +56,8 @@ def create_app(
     token_manager: "WebsocketTokenManager",
     audit_manager: "AuditManager",
     marketplace_manager: "Marketplace",
+    plugin_loader: "PluginLoader",
+    workspace: "Workspace",
 ) -> Flask:
     """
     Creates a Flask application from already-constructed dependencies.
@@ -116,6 +120,8 @@ def create_app(
     app.extensions["quickserve.websocket_token_manager"] = token_manager
     app.extensions["quickserve.audit_manager"] = audit_manager
     app.extensions["quickserve.marketplace"] = marketplace_manager
+    app.extensions["quickserve.plugin_loader"] = plugin_loader
+    app.extensions["quickserve.workspace"] = workspace
 
     @app.context_processor
     def global_context():

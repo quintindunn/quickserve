@@ -16,7 +16,7 @@ from QuickServe.Application.instances import InstanceManager
 from QuickServe.Common.search import Search
 from QuickServe.Database.instances import InstanceModel
 from QuickServe.Database.users import UserModel
-from QuickServe.FileSystem.plugins import ModuleCatalog
+from QuickServe.FileSystem.plugins import ModuleCatalog, PluginLoader
 from QuickServe.Marketplace import Marketplace
 from QuickServeModuleLibrary.audit import (
     AuditUserDelete,
@@ -166,5 +166,9 @@ async def download_marketplace_module(module_name: str):
         return jsonify({"success": False, "error": "Listing not found!"}), 404
 
     await marketplace.install_module(module_name=module_name)
+
+    plugin_loader: "PluginLoader" = current_app.extensions["quickserve.plugin_loader"]
+    module_directory = current_app.extensions["quickserve.workspace"].get_path("modules") / module_name
+    plugin_loader.load(module_directory, current_app.extensions["quickserve.catalog"])
 
     return jsonify({"success": True})
