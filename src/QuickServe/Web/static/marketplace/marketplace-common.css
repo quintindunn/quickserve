@@ -1,0 +1,44 @@
+.tags {
+    color: var(--text-h);
+}
+
+.tags > h3 {
+    text-align: center;
+    padding-bottom: .25rem;
+    margin-bottom: 0;
+}
+
+.tag:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 3px 0 var(--accent);
+    cursor: pointer;
+}
+
+.tag-glowing {
+    box-shadow: 0 0 2px 0 var(--accent);
+}
+
+.tag {
+    color: var(--min-text);
+    background-color: var(--accent-bg-dark);
+    border: 1px solid var(--accent-bg);
+    text-align: center;
+    width: min-content;
+    height: min-content;
+    padding: .1rem .35rem;
+    border-radius: 15px;
+    font-size: .70rem;
+    font-weight: 400;
+    display: inline-block;
+    transition: transform 0.2s ease;
+    margin-bottom: .4rem;
+}
+
+.tag-small {
+    font-size: .5rem;
+}
+
+.official-tag {
+    color: var(--accent);
+    font-weight: 600;
+}

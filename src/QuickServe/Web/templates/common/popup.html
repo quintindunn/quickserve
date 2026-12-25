@@ -50,7 +50,7 @@
             return button(text, 255, 0, 0, 0.45, 0.3, callback);
         }
 
-        function setPopup(prompt, buttons, inputs = []) {
+        function setPopup(prompt, buttons, inputs = [], fontSize = "1.25rem", fontWeight = "600", lineHeight = "2") {
             popup_text.innerText = prompt;
 
             popup_buttons.innerHTML = "";
@@ -58,6 +58,12 @@
 
             popup_error.innerText = "";
             popup_error.dataset.shown = "false";
+
+            popup_text.style.fontSize = fontSize;
+            popup_text.style.fontWeight = fontWeight;
+
+            let popup = document.querySelector(".popup .prompt");
+            popup.style.lineHeight = lineHeight;
 
             inputs.forEach(input => {
                 const elem = document.createElement("input");

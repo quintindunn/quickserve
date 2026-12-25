@@ -6,6 +6,7 @@ Date: 09/09/2026
 """
 
 import gzip
+import sys
 from datetime import datetime, timedelta
 from threading import Thread
 
@@ -15,6 +16,8 @@ import time
 import asyncio
 
 from QuickServe.Driver.networking.upnp.module_interface import PortInterface
+from QuickServe.Marketplace import Marketplace
+from QuickServe.Marketplace.vendoring import initialize_quickserve_importer
 
 QS_VERSION = "0.3.0"
 
@@ -73,8 +76,12 @@ if __name__ == "__main__":
     logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(
         logging.INFO
     )
+    logging.getLogger("peewee").setLevel(
+        logging.INFO
+    )
 
     workspace = Workspace()
+
     log_folder = workspace.root / "logs"
 
     log_folder.mkdir(exist_ok=True)
@@ -112,6 +119,14 @@ if __name__ == "__main__":
 
     config = Config(workspace=workspace)
 
+    initialize_quickserve_importer(workspace=workspace)
+    marketplace = Marketplace(
+        workspace=workspace,
+        mode=config.driver.manifest_mode,
+        manifest_dev_url=config.driver.manifest_dev_url,
+        manifest_default_url=config.driver.manifest_default_url,
+    )
+
     port_manager = PortManager(
         driver_settings=config.driver,
         scheduler=scheduler,
@@ -129,7 +144,7 @@ if __name__ == "__main__":
 
     audit_manager = AuditManager()
 
-    catalog = PluginLoader(
+    plugin_loader = PluginLoader(
         workspace=workspace,
         runtime_manager=runtime_manager,
         config=config,
@@ -137,7 +152,8 @@ if __name__ == "__main__":
         qs_version=QS_VERSION,
         audit_manager=audit_manager,
         port_interface=port_interface,
-    ).load_all()
+    )
+    catalog = plugin_loader.load_all()
 
     instance_manager = InstanceManager(
         catalog=catalog,
@@ -177,6 +193,9 @@ if __name__ == "__main__":
         search_engine=search_engine,
         token_manager=websocket_token_manager,
         audit_manager=audit_manager,
+        marketplace_manager=marketplace,
+        plugin_loader=plugin_loader,
+        workspace=workspace,
     )
 
     flask_server = FlaskServer(

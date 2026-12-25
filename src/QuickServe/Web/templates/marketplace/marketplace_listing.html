@@ -1,0 +1,242 @@
+{% extends "core/core.html" %}
+{% block head %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='marketplace/marketplace-listing.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for("static", filename="marketplace/marketplace-common.css") }}">
+{% endblock head %}
+{% block content %}
+    {% include "common/popup.html" %}
+    <a class="unstyled-anchor"
+       href="{{ url_for("marketplace.marketplace_list") }}">
+        <h1>Marketplace</h1>
+    </a>
+    <div class="marketplace-listing">
+        <div class="title">
+            <h2 class="listing-title">{{ context.listing.title }} v{{ context.listing.version }}</h2>
+            {% if context.listing["is-official"] %}<div class="tag official-tag tag-glowing">Official</div>{% endif %}
+        </div>
+        <div class="heading">
+            <div class="img-carousel">
+                <img id="img-carousel-current">
+                <img id="img-carousel-next" hidden>
+            </div>
+            <div class="tags">
+                <h3>Tags</h3>
+                <span>
+                    {% if context.listing["is-official"] %}<div class="tag official-tag">OFFICIAL</div>{% endif %}
+                    {% for tag in context.listing.tags %}<div class="tag">{{ tag | upper }}</div>{% endfor %}
+                </span>
+            </div>
+        </div>
+        <div class="listing-section description">
+            <h2>Description</h2>
+            <p class="description">{{ context.listing.description }}</p>
+        </div>
+        <div class="listing-section authors">
+            <h2>Authors</h2>
+            <ul>
+                {% for author in context.listing.authors %}
+                    <li>
+                        <span>{{ author.name }}</span> - <a href="{{ author.website }}">{{ author.website }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="listing-section license">
+            <h2>License</h2>
+            <p>
+                The license for <span class="listing-section-module-title">{{ context.listing.title }}</span> module can be found <a href="{{ context.listing["license-link"] }}">here</a>.
+            </p>
+        </div>
+        <div class="listing-section issues">
+            <h2>Report an issue</h2>
+            <p>
+                Any bugs, or glitches can be reported to the developer of <span class="listing-section-module-title">{{ context.listing.title }}</span> module <a href="{{ context.listing["issues-link"] }}">here</a>.
+            </p>
+        </div>
+        <div class="listing-section download">
+            <h2>Download {{ context.listing.title }} v{{ context.listing.version }}</h2>
+            {% if context["is-installed"] %}
+                <input type="button"
+                       value="Installed"
+                       class="btn-large btn-fillet installed-btn"
+                       disabled>
+            {% else %}
+                <input type="button"
+                       value="Download and Install"
+                       class="btn-large btn-fillet download-button"
+                       id="download-button">
+                <script>
+                    let download_button = document.getElementById("download-button");
+                    let module_name = {{ context.listing.title | tojson }};
+                    {% if not context.listing["is-official"] %}
+                    download_button.addEventListener("click", () => {
+                        setPopup(`${module_name}  is developed by the QuickServe community. While all community modules are reviewed before being listed, their security cannot be guaranteed. Please proceed at your own discretion.`,
+                            [
+                                minButton("Cancel", () => {}),
+                                submitButton("Proceed", downloadModule)
+                            ],
+                            [],
+                            ".75rem",
+                            "400",
+                            "1"
+                        );
+                    })
+                    {% else %}
+                        download_button.addEventListener("click", downloadModule);
+                    {% endif %}
+
+                    async function downloadModule() {
+                        console.log("Downloading module {{ context.module_name }}.");
+
+                        const url = {{ url_for('api.download_marketplace_module', module_name=context.module_name) | tojson }};
+                        download_button.disabled = true;
+                        let count = 0;
+                        const msgs = [
+                            "Downloading\t|",
+                            "Downloading\t/",
+                            "Downloading\t-",
+                            "Downloading\t\\",
+                        ]
+                        setInterval(() => {
+                            download_button.style.width = "8rem";
+                            download_button.value = msgs[count++];
+                            count = count % msgs.length;
+                        }, 250);
+                        try {
+                            const response = await fetch(url, {
+                                method: "POST"
+                            });
+
+                            if (!response.ok) {
+                                throw new Error(`HTTP error: ${response.status}`);
+                            }
+
+                            window.location.reload();
+                        } catch (error) {
+                            console.error("Failed to download module:", error);
+                        }
+                    }
+                </script>
+            {% endif %}
+        </div>
+        <div class="spacer"></div>
+    </div>
+    <script>
+        const img_sources = {{ context.listing["image-carousel-sources"] | tojson }};
+
+        const current_source = document.getElementById("img-carousel-current");
+        const next_source = document.getElementById("img-carousel-next");
+
+        const cycle_interval = 5000;
+
+        let current_source_idx = -1;
+
+        async function load_source(url, hash) {
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`Failed to download image: ${url}`);
+            }
+
+            const blob = await response.blob();
+            const buffer = await blob.arrayBuffer();
+
+            const digest = await crypto.subtle.digest("SHA-256", buffer);
+
+            const calculated_hash = Array.from(new Uint8Array(digest))
+                .map(byte => byte.toString(16).padStart(2, "0"))
+                .join("");
+
+            if (calculated_hash !== hash.toLowerCase()) {
+                throw new Error(
+                    `Image hash mismatch: ${url}\n` +
+                    `Expected: ${hash}\n` +
+                    `Received: ${calculated_hash}`
+                );
+            }
+
+            return URL.createObjectURL(blob);
+        }
+
+        async function load_next_source() {
+            for (let i = 0; i < img_sources.length; i++) {
+                current_source_idx =
+                    (current_source_idx + 1) % img_sources.length;
+
+                const source = img_sources[current_source_idx];
+
+                let object_url = null;
+
+                try {
+                    object_url = await load_source(
+                        source["url"],
+                        source["sha256"]
+                    );
+
+                    next_source.src = object_url;
+
+                    // Ensure the image is fully decoded before cycling.
+                    await next_source.decode();
+
+                    return true;
+                } catch (error) {
+                    console.error(error);
+
+                    next_source.removeAttribute("src");
+
+                    if (object_url) {
+                        URL.revokeObjectURL(object_url);
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        function cycle_source() {
+            const previous_url = current_source.getAttribute("src");
+
+            current_source.src = next_source.src;
+            next_source.removeAttribute("src");
+
+            if (previous_url) {
+                URL.revokeObjectURL(previous_url);
+            }
+        }
+        async function wait_until_unhovered() {
+            while (current_source.matches(":hover")) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+        }
+
+        async function start_carousel() {
+            if (!img_sources.length) {
+                return;
+            }
+
+            if (!await load_next_source()) {
+                return;
+            }
+
+            cycle_source();
+
+            while (true) {
+                const [loaded] = await Promise.all([
+                    load_next_source(),
+                    new Promise(resolve =>
+                        setTimeout(resolve, cycle_interval)
+                    )
+                ]);
+
+                if (loaded) {
+                    await wait_until_unhovered();
+                    cycle_source();
+                }
+            }
+        }
+
+        start_carousel();
+    </script>
+{% endblock content %}
