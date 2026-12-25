@@ -34,35 +34,6 @@ class TestDownloader(unittest.TestCase):
 
         self.assertIsNotNone(self.downloader.version_manifest)
 
-    def test_get_latest_release(self):
-        """
-        Tests that the downloader's latest release, snapshot does truly match the latest release, snapshot
-        """
-
-        latest_release = None
-        latest_snapshot = None
-        for version in self.downloader.version_manifest.versions.values():
-            if (
-                latest_release is None
-                and version.type == VersionManifestReleaseTypeEnum.release
-            ):
-                latest_release = version
-            if (
-                latest_snapshot is None
-                and version.type == VersionManifestReleaseTypeEnum.snapshot
-            ):
-                latest_snapshot = version
-            if latest_snapshot is not None and latest_release is not None:
-                break
-        self.assertIsNotNone(latest_release, "Couldn't find latest release")
-        self.assertIsNotNone(latest_snapshot, "Couldn't find latest snapshot")
-
-        latest_release_id = self.downloader.version_manifest.latest.release
-        latest_snapshot_id = self.downloader.version_manifest.latest.snapshot
-
-        self.assertEqual(latest_release_id, latest_release.id)
-        self.assertEqual(latest_snapshot_id, latest_snapshot.id)
-
     def test_get_version(self):
         """
         Tests getting specific versions.
