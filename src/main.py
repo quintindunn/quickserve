@@ -67,15 +67,18 @@ if __name__ == "__main__":
     from QuickServe.Web.server import FlaskServer
 
     logging.getLogger("websockets.server").setLevel(logging.ERROR)
-    # logging.getLogger(
-    #     "QuickServe.Driver.networking.websockets.websocket_handlers"
-    # ).setLevel(logging.INFO)
-    # logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(
-    #     logging.INFO
-    # )
-    # logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(
-    #     logging.INFO
-    # )
+    logging.getLogger(
+        "QuickServe.Driver.networking.websockets.websocket_handlers"
+    ).setLevel(logging.INFO)
+    logging.getLogger("QuickServe.Driver.networking.websockets.websocket").setLevel(
+        logging.INFO
+    )
+    logging.getLogger("QuickServeModuleLibrary.simple_controller").setLevel(
+        logging.INFO
+    )
+    logging.getLogger("peewee").setLevel(
+        logging.INFO
+    )
 
     workspace = Workspace()
 
@@ -119,7 +122,7 @@ if __name__ == "__main__":
     initialize_quickserve_importer(workspace=workspace)
     marketplace = Marketplace(
         workspace=workspace,
-        mode="dev",
+        mode="default",
         manifest_dev_url=config.driver.manifest_dev_url,
         manifest_default_url=config.driver.manifest_default_url,
     )
