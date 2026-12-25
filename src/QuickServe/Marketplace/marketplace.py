@@ -7,6 +7,7 @@ Author: Quintin Dunn
 Date: 12/23/2026
 """
 
+import asyncio
 import hashlib
 import logging
 import shutil
@@ -231,3 +232,13 @@ class Marketplace:
             raise InvalidManifestException("Manifest doesn't have marketplace context!")
 
         return manifest[module_name]["marketplace"]
+
+    async def get_marketplace_listings_context(self):
+        modules = []
+        manifest = await self.manifest.get_manifest()
+        for module_name, module_manifest in manifest.items():
+            modules.append(
+                {"name": module_name, "marketplace": module_manifest["marketplace"]}
+            )
+
+        return modules

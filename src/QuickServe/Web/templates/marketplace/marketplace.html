@@ -1,4 +1,36 @@
 {% extends "core/core.html" %}
+{% block head %}
+    <link rel="stylesheet"
+          href="{{ url_for("static", filename="marketplace/marketplace.css") }}">
+    <link rel="stylesheet"
+          href="{{ url_for("static", filename="marketplace/marketplace-common.css") }}">
+{% endblock head %}
 {% block content %}
     <h1>Marketplace</h1>
+    <div class="listings">
+        {% for listing in context.listings %}
+            <a class="unstyled-anchor"
+               href="{{ url_for('marketplace.marketplace_listing', module_name=listing.name) }}">
+                <div class="module-listing">
+                    <div class="preview-img">
+                        <img id="preview-img"
+                             data-module="{{ listing.name }}"
+                             src="{{ listing.marketplace["image-carousel-sources"].0.url }}">
+                    </div>
+                    <div class="module-title">
+                        <span>{{ listing.name }}</span>
+                    </div>
+                    <div class="tags">
+                        {% if listing.marketplace["is-official"] %}
+                            <div class="tag tag-small official-tag tag-glowing">OFFICIAL</div>
+                        {% endif %}
+                        {% for tag in listing.marketplace.tags %}<div class="tag tag-small">{{ tag }}</div>{% endfor %}
+                    </div>
+                    <div class="description">
+                        <p>{{ listing.marketplace.description }}</p>
+                    </div>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
 {% endblock content %}

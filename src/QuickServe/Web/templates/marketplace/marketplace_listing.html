@@ -1,7 +1,9 @@
 {% extends "core/core.html" %}
 {% block head %}
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='marketplace/marketplace.css') }}">
+          href="{{ url_for('static', filename='marketplace/marketplace-listing.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for("static", filename="marketplace/marketplace-common.css") }}">
 {% endblock head %}
 {% block content %}
     {% include "common/popup.html" %}
@@ -9,9 +11,7 @@
     <div class="marketplace-listing">
         <div class="title">
             <h2 class="listing-title">{{ context.listing.title }} v{{ context.listing.version }}</h2>
-            {% if context.listing["is-official"] %}
-                <div class="tag official-tag tag-glowing">Official</div>
-            {% endif %}
+            {% if context.listing["is-official"] %}<div class="tag official-tag tag-glowing">Official</div>{% endif %}
         </div>
         <div class="heading">
             <div class="img-carousel">
@@ -21,9 +21,7 @@
             <div class="tags">
                 <h3>Tags</h3>
                 <span>
-                    {% if context.listing["is-official"] %}
-                        <div class="tag official-tag">OFFICIAL</div>
-                    {% endif %}
+                    {% if context.listing["is-official"] %}<div class="tag official-tag">OFFICIAL</div>{% endif %}
                     {% for tag in context.listing.tags %}<div class="tag">{{ tag | upper }}</div>{% endfor %}
                 </span>
             </div>
@@ -59,7 +57,7 @@
             <input type="button"
                    value="Download and Install"
                    class="btn-large btn-fillet download-button"
-                    id="download-button">
+                   id="download-button">
             <script>
                 let download_button = document.getElementById("download-button");
                 let module_name = {{ context.listing.title | tojson }};

@@ -16,10 +16,12 @@ marketplace_blueprint = Blueprint("marketplace", __name__, url_prefix="/marketpl
 
 
 @marketplace_blueprint.route("/")
-def marketplace_list():
+async def marketplace_list():
+    marketplace: "Marketplace" = current_app.extensions["quickserve.marketplace"]
+
     return render_template(
         "marketplace/marketplace.html",
-        context={},
+        context={"listings": await marketplace.get_marketplace_listings_context()},
     )
 
 
@@ -33,6 +35,6 @@ async def marketplace_listing(module_name: str):
             "listing": await marketplace.get_module_page_context(
                 module_name=module_name
             ),
-            "module_name": module_name
+            "module_name": module_name,
         },
     )

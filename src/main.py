@@ -187,7 +187,7 @@ if __name__ == "__main__":
         audit_manager=audit_manager,
         marketplace_manager=marketplace,
         plugin_loader=plugin_loader,
-        workspace=workspace
+        workspace=workspace,
     )
 
     flask_server = FlaskServer(
