@@ -15,7 +15,7 @@
                     <div class="preview-img">
                         <img id="preview-img"
                              data-module="{{ listing.name }}"
-                             src="{{ listing.marketplace["image-carousel-sources"].0.url }}">
+                             src="{{ listing.marketplace["image-carousel-sources"].1.url }}">
                     </div>
                     <div class="module-title">
                         <span>{{ listing.name }}</span>
@@ -33,4 +33,42 @@
             </a>
         {% endfor %}
     </div>
+    <script defer>
+        async function load_image(img_element, src_url, sha256) {
+           const response = await fetch(src_url);
+
+            if (!response.ok) {
+                throw new Error(`Failed to download image: ${src_url}`);
+            }
+
+            const blob = await response.blob();
+            const buffer = await blob.arrayBuffer();
+
+            const digest = await crypto.subtle.digest("SHA-256", buffer);
+
+            const calculated_hash = Array.from(new Uint8Array(digest))
+                .map(byte => byte.toString(16).padStart(2, "0"))
+                .join("");
+
+            if (calculated_hash !== sha256.toLowerCase()) {
+                throw new Error(
+                    `Image hash mismatch: ${src_url}\n` +
+                    `Expected: ${sha256}\n` +
+                    `Received: ${calculated_hash}`
+                );
+            }
+
+            img_element.src = URL.createObjectURL(blob);
+        }
+
+        const listings = {{ context.listings | tojson }};
+
+        listings.forEach((element) => {
+           const img = document.querySelector(`img[data-module="${element["name"]}"]`);
+           const module_img = element["marketplace"]["image-carousel-sources"][0];
+           const img_src = module_img["url"];
+           const sha256 = module_img["sha256"]
+           load_image(img, img_src, sha256);
+        });
+    </script>
 {% endblock content %}
