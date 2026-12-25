@@ -236,6 +236,18 @@ class TestMarketplace(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(InvalidManifestException):
             await self.marketplace.get_module_page_context("test-module")
 
+    async def test_get_marketplace_listings_context_requires_marketplace_section(self):
+        """
+        Tests that every marketplace listing has marketplace context.
+        """
+
+        self.marketplace.manifest._manifest = {
+            "test-module": {},
+        }
+
+        with self.assertRaises(InvalidManifestException):
+            await self.marketplace.get_marketplace_listings_context()
+
     async def test_clone_module_returns_cloned_repository(self):
         """
         Tests cloning a module into the workspace temporary directory.
@@ -407,6 +419,40 @@ class TestMarketplace(unittest.IsolatedAsyncioTestCase):
 
         self.assertFalse((destination / "old.py").exists())
         self.assertEqual((destination / "new.py").read_text(), "VALUE = 'new'\n")
+
+    async def test_move_to_requirements_rejects_destination_path_traversal(self):
+        """
+        Tests that module names cannot move files outside the modules directory.
+        """
+
+        for module_name in ("../outside", str(Path(self.cwd.name) / "absolute")):
+            source = Path(self.cwd.name) / f"source-{len(module_name)}"
+            source.mkdir()
+
+            with self.assertRaises((ValueError, InvalidQuickserveModule)):
+                await self.marketplace._move_to_requirements(source, module_name)
+
+            self.assertTrue(source.exists())
+
+    async def test_install_module_cleans_working_directory_after_failure(self):
+        """
+        Tests that a failed installation does not leave its cloned repository behind.
+        """
+
+        working_dir = Path(self.cwd.name) / "working-module"
+        working_dir.mkdir()
+        self.marketplace._get_context_from_name = AsyncMock(
+            return_value=("https://example.test/repository.git", "abc123")
+        )
+        self.marketplace._clone_module = AsyncMock(return_value=working_dir)
+        self.marketplace._check_hash = AsyncMock(
+            side_effect=HashMisMatchException("bad hash")
+        )
+
+        with self.assertRaises(HashMisMatchException):
+            await self.marketplace.install_module("test-module")
+
+        self.assertFalse(working_dir.exists())
 
     async def test_install_module_runs_installation_steps_in_order(self):
         """

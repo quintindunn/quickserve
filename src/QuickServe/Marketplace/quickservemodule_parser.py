@@ -79,7 +79,7 @@ class QuickServeModuleTOML:
         _rule_must_be_type(module_root, str, "module.root")
         _rule_str_not_empty(module_root, "module.root")
 
-        base = Path(".").resolve()
+        base = self.file_path.resolve().parent
         root = Path(module_root)
 
         if root.is_absolute() or not (base / root).resolve().is_relative_to(base):
@@ -106,6 +106,11 @@ class QuickServeModuleTOML:
                 _rule_must_be_type(
                     obj=requirement, type=str, path=f"requirements.requirements[{k}]"
                 )
+
+                if requirement.startswith("-"):
+                    raise InvalidQuickserveModule(
+                        f"`requirements.requirements[{k}]` cannot be a pip option!"
+                    )
 
     def load_and_validate(self):
         self.load()

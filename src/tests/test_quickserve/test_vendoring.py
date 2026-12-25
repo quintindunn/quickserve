@@ -65,6 +65,7 @@ class TestVendoring(unittest.IsolatedAsyncioTestCase):
 
         module_dir = self.workspace.root / "module"
         module_dir.mkdir()
+        (module_dir / "src").mkdir()
         (module_dir / "quickservemodule.toml").write_text(
             '[module]\nname = "test-module"\nroot = "src"\nversion = "1.0.0"\n\n'
             '[requirements]\nrequirements = ["example-package==1.2.3"]\n'
@@ -82,6 +83,26 @@ class TestVendoring(unittest.IsolatedAsyncioTestCase):
             requirements=["example-package==1.2.3"],
             module_name="test-module",
         )
+
+    async def test_vendor_module_rejects_module_root_outside_working_directory(self):
+        """
+        Tests that vendoring cannot install requirements outside the module directory.
+        """
+
+        module_dir = self.workspace.root / "module"
+        module_dir.mkdir()
+        (module_dir / "quickservemodule.toml").write_text(
+            '[module]\nname = "test-module"\nroot = "../outside"\nversion = "1.0.0"\n'
+        )
+
+        with patch(
+            "QuickServe.Marketplace.vendoring.download_requirements",
+            new_callable=AsyncMock,
+        ) as download:
+            with self.assertRaises(InvalidQuickserveModule):
+                await vendor_module(module_dir, "test-module")
+
+        download.assert_not_awaited()
 
     async def test_download_requirements_builds_pip_command(self):
         """
@@ -287,3 +308,24 @@ class TestVendoring(unittest.IsolatedAsyncioTestCase):
             exec(code, {})
 
         self.assertNotIn(unique_name, sys.modules)
+
+    def test_initialize_importer_rejects_vendored_package_symlink(self):
+        """
+        Tests that a vendored package cannot resolve outside QS_VENDORING.
+        """
+
+        modules_dir = self.workspace.ensure_directory("modules")
+        vendor_dir = modules_dir / "test-module" / "QS_VENDORING"
+        vendor_dir.mkdir(parents=True)
+        outside_package = Path(self.cwd.name) / "outside_package"
+        outside_package.mkdir()
+        (outside_package / "__init__.py").write_text("VALUE = 'outside'\n")
+        (vendor_dir / "private_package").symlink_to(outside_package, target_is_directory=True)
+
+        initialize_quickserve_importer(self.workspace)
+
+        caller = modules_dir / "test-module" / "main.py"
+        code = compile("import private_package\n", caller, "exec")
+
+        with self.assertRaises(ImportError):
+            exec(code, {})

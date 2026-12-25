@@ -7,7 +7,6 @@ Author: Quintin Dunn
 Date: 12/23/2026
 """
 
-import asyncio
 import hashlib
 import logging
 import shutil
@@ -98,19 +97,23 @@ class Marketplace:
         url, commit = await self._get_context_from_name(module_name=module_name)
 
         working_dir = await self._clone_module(url=url)
-        git = GitContext(cwd=working_dir)
-        await git.checkout(commit)
-        await self._check_hash(working_dir, module_name=module_name)
-        module_root = await vendor_module(
-            working_dir=working_dir, module_name=module_name
-        )
-        await self._move_to_requirements(
-            module_root=module_root,
-            module_name=module_name,
-            overwrite=overwrite_existing,
-        )
+        try:
+            git = GitContext(cwd=working_dir)
+            await git.checkout(commit)
+            await self._check_hash(working_dir, module_name=module_name)
+            module_root = await vendor_module(
+                working_dir=working_dir, module_name=module_name
+            )
+            await self._move_to_requirements(
+                module_root=module_root,
+                module_name=module_name,
+                overwrite=overwrite_existing,
+            )
 
-        await self.get_module_page_context(module_name=module_name)
+            await self.get_module_page_context(module_name=module_name)
+        finally:
+            if working_dir.is_dir() and not working_dir.is_symlink():
+                shutil.rmtree(working_dir)
 
     async def _get_context_from_name(self, module_name: str):
         repo = await self._get_module_repo_from_name(module_name=module_name)
@@ -164,6 +167,9 @@ class Marketplace:
 
         module_root = root_dir / toml.module_root
 
+        if module_root.is_symlink():
+            raise ModuleHasSymLink("QuickServe modules cannot have symlinks.")
+
         if not module_root.is_dir():
             raise InvalidQuickserveModule(
                 "Path defined in TOML `module.root` doesn't exist!"
@@ -214,7 +220,13 @@ class Marketplace:
         if isinstance(module_root, str):
             module_root = Path(module_root)
 
-        dst = self.workspace.get_path("modules") / module_name
+        modules_dir = self.workspace.get_path("modules").resolve()
+        dst = (modules_dir / module_name).resolve()
+
+        if dst == modules_dir or not dst.is_relative_to(modules_dir):
+            raise InvalidQuickserveModule(
+                "Module name must remain within the workspace modules directory!"
+            )
 
         if dst.exists():
             if overwrite:
@@ -238,6 +250,11 @@ class Marketplace:
         modules = []
         manifest = await self.manifest.get_manifest()
         for module_name, module_manifest in manifest.items():
+            if "marketplace" not in module_manifest:
+                raise InvalidManifestException(
+                    f"Manifest listing for {module_name} is missing marketplace context!"
+                )
+
             modules.append(
                 {"name": module_name, "marketplace": module_manifest["marketplace"]}
             )

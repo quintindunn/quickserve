@@ -277,6 +277,25 @@ class TestQuickServeModuleTOML(unittest.TestCase):
         with self.assertRaises(InvalidQuickserveModule):
             toml.validate()
 
+    def test_validate_rejects_pip_option_requirements(self):
+        """
+        Tests that requirements cannot inject pip command-line options.
+        """
+
+        file_path = self._write_toml(
+            self._valid_toml(
+                requirements=(
+                    '\n[requirements]\n'
+                    'requirements = ["--index-url", "https://example.test/simple"]\n'
+                )
+            )
+        )
+        toml = QuickServeModuleTOML(file_path)
+        toml.load()
+
+        with self.assertRaises(InvalidQuickserveModule):
+            toml.validate()
+
     def test_load_and_validate_loads_and_validates(self):
         """
         Tests the combined load and validate operation.

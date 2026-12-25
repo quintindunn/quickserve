@@ -37,9 +37,15 @@ async def vendor_module(working_dir: str | Path, module_name: str):
         raise InvalidQuickserveModule("Module missing quickservemodule.toml")
 
     module_toml = QuickServeModuleTOML(file_path=toml_path)
-    module_toml.load()
+    module_toml.load_and_validate()
 
-    module_root = working_dir / module_toml.module_root
+    working_dir = working_dir.resolve()
+    module_root = (working_dir / module_toml.module_root).resolve()
+
+    if not module_root.is_relative_to(working_dir) or not module_root.is_dir():
+        raise InvalidQuickserveModule(
+            "Path defined in TOML `module.root` must be a directory within the module!"
+        )
 
     await download_requirements(
         working_dir=module_root,
@@ -211,8 +217,15 @@ def initialize_quickserve_importer(workspace: "Workspace"):
 
         vendor_dir = module_dir / "QS_VENDORING"
         package_path = vendor_dir / root_name
+        resolved_vendor_dir = vendor_dir.resolve()
+        resolved_package_path = package_path.resolve()
 
-        if not (package_path / "__init__.py").is_file():
+        if not resolved_package_path.is_relative_to(resolved_vendor_dir):
+            raise ImportError(
+                f"Vendored package {root_name} resolves outside QS_VENDORING"
+            )
+
+        if not (resolved_package_path / "__init__.py").is_file():
             logger.debug(
                 "No vendored package found for %s in %s, using default importer",
                 root_name,
@@ -221,7 +234,7 @@ def initialize_quickserve_importer(workspace: "Workspace"):
 
             return original_import(name, globals, locals, fromlist, level)
 
-        unique_name = load_vendored_package(root_name, package_path)
+        unique_name = load_vendored_package(root_name, resolved_package_path)
 
         rewritten_name = unique_name + name[len(root_name) :]
 
